@@ -45,20 +45,20 @@ input{min-height:40px}
   background:
     radial-gradient(700px 260px at 85% -60px, rgba(230,198,92,.35), transparent 60%),
     linear-gradient(135deg,var(--navy) 0%,#0d3049 55%,var(--green) 130%);
-  padding:26px 18px 54px;
+  padding:16px 18px 18px;
 }
 .hero .arches{
-  position:absolute;inset:auto 0 0 0;height:64px;opacity:.16;pointer-events:none;
+  position:absolute;inset:auto 0 0 0;height:36px;opacity:.12;pointer-events:none;
   background:
     radial-gradient(circle at 50% 0, transparent 26px, #fff 27px, #fff 29px, transparent 30px);
   background-size:64px 64px;background-repeat:repeat-x;
 }
 .hero-inner{width:100%;max-width:none;margin:0;position:relative}
-.hero .branch{color:var(--gold2);font-weight:700;font-size:.95rem;margin:0 0 4px}
-.hero h1{font-family:Cairo,sans-serif;font-weight:900;font-size:clamp(1.5rem,4.5vw,2.3rem);margin:0;line-height:1.25}
-.hero .sub{margin:6px 0 0;color:#cfe0d8;font-size:.95rem}
-.hero .skyline{position:absolute;inset-inline-end:6px;bottom:-6px;width:min(300px,44vw);opacity:.9;pointer-events:none}
-@media(max-width:640px){.hero .skyline{display:none}.hero{padding-bottom:40px}}
+.hero .branch{color:var(--gold2);font-weight:700;font-size:.85rem;margin:0 0 2px}
+.hero h1{font-family:Cairo,sans-serif;font-weight:900;font-size:clamp(1.25rem,3.5vw,1.8rem);margin:0;line-height:1.2}
+.hero .sub{margin:4px 0 0;color:#cfe0d8;font-size:.88rem}
+.hero .skyline{position:absolute;inset-inline-end:6px;bottom:-6px;width:min(210px,32vw);opacity:.65;pointer-events:none}
+@media(max-width:640px){.hero .skyline{display:none}.hero{padding:14px 16px 16px}}
 
 /* ---------- Sheet tabs (one tab per day, like Excel) ---------- */
 .sheet-tabs{position:sticky;top:0;z-index:50;background:var(--navy);padding:8px 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;box-shadow:0 4px 14px rgba(11,34,57,.25)}
@@ -72,7 +72,7 @@ body.show-saved .sheet-tabs{display:none}
 body.show-saved main.wrap>*:not(#savedScreen){display:none}
 @media print{.screen-nav,#savedScreen{display:none!important}}
 /* ---------- Layout ---------- */
-.wrap{width:100%;max-width:none;margin:-34px 0 0;padding:0 14px 44px;position:relative}
+.wrap{width:100%;max-width:none;margin:14px 0 0;padding:0 14px 44px;position:relative}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
 .card h2{font-family:Cairo,sans-serif;font-size:1.12rem;margin:0 0 4px;display:flex;align-items:center;gap:8px}
 .card h2 .dot{width:10px;height:10px;border-radius:3px;background:var(--gold);flex:none}
@@ -200,7 +200,7 @@ body.locked #gate{display:flex}
 .gate-card .field{margin-bottom:12px}
 .gate-card .btn{width:100%;justify-content:center;margin-top:6px}
 .gate-err{display:none;background:var(--redbg);color:var(--red);border-radius:11px;padding:10px 13px;font-weight:700;font-size:.9rem;margin-bottom:12px}
-#userBar{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;color:#cfe0d8;font-size:.9rem;font-weight:700}
+#userBar{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;color:#cfe0d8;font-size:.88rem;font-weight:700}
 #userBar .btn{min-height:36px;padding:6px 14px}
 #syncNote{color:#cfe0d8;font-size:.85rem;font-weight:600}
 @media print{#gate,#userBar{display:none!important}}
