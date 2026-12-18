@@ -204,6 +204,32 @@ body.locked #gate{display:flex}
 #userBar .btn{min-height:36px;padding:6px 14px}
 #syncNote{color:#cfe0d8;font-size:.85rem;font-weight:600}
 @media print{#gate,#userBar{display:none!important}}
+/* ---------- Reports / thermal / theme ---------- */
+:root[data-theme="light"]{--bg:#eef2ee;--card:#ffffff;--ink:#16232e;--muted:#5d6d78;--line:#dbe3dd;--soft:#f4f7f4;--input:#fbfcfb;--red:#b3261e;--redbg:#fdeceb;--okbg:#e6f4ec;--amberbg:#fdf3d7;--shadow:0 6px 22px rgba(11,34,57,.08)}
+:root[data-theme="dark"]{--bg:#0a141d;--card:#12202e;--ink:#e8eef2;--muted:#9db0bd;--line:#22384a;--soft:#16283a;--input:#0e1c29;--red:#ff8a80;--redbg:#3a1a18;--okbg:#123528;--amberbg:#38300f;--shadow:0 6px 22px rgba(0,0,0,.35)}
+#themeBtn{position:absolute;inset-inline-end:14px;top:14px;z-index:5;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:7px 14px;font-weight:800;min-height:40px}
+body.show-reports .sheet-tabs{display:none}
+body.show-reports main.wrap>*:not(#reportsScreen){display:none}
+body:not(.show-reports) #reportsScreen{display:none}
+@media print{.screen-nav,#savedScreen,#reportsScreen{display:none!important}}
+.report-filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.report-filters .mini-btn.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+#salesReportText{width:100%;min-height:150px;border:1.5px solid var(--line);border-radius:12px;background:var(--input);color:var(--ink);padding:12px;font:inherit;line-height:1.8;resize:vertical}
+.pos-diff{display:flex;justify-content:space-between;align-items:center;margin-top:10px;border-radius:12px;padding:10px 13px;font-weight:800;background:var(--soft);border:1px solid var(--line)}
+.pos-diff.short{background:var(--redbg);color:var(--red)} .pos-diff.surp{background:var(--okbg);color:var(--green2)}
+.thermal-btn{width:100%;margin-top:10px}
+#thermalPrint{display:none}
+@media print{
+  body.print-thermal .hero,body.print-thermal .screen-nav,body.print-thermal .sheet-tabs,body.print-thermal main,body.print-thermal footer,body.print-thermal .toast{display:none!important}
+  body.print-thermal #thermalPrint{display:block!important;width:72mm;margin:0 auto;color:#000;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:13px;line-height:1.7}
+  #thermalPrint h2{text-align:center;margin:0 0 2px;font-size:17px}
+  #thermalPrint .c{text-align:center} #thermalPrint hr{border:0;border-top:1px dashed #000;margin:8px 0}
+  #thermalPrint table{width:100%;border-collapse:collapse} #thermalPrint td{padding:3px 0}
+  #thermalPrint td:last-child{text-align:left;font-weight:700}
+  #thermalPrint .big{font-size:16px;font-weight:900}
+}
+@page thermal{size:80mm auto;margin:4mm}
+#thermalPrint{page:thermal}
 </style>
 </head>
 <body class="locked">
@@ -224,6 +250,7 @@ body.locked #gate{display:flex}
 </div>
 
 <header class="hero">
+  <button type="button" id="themeBtn" aria-label="تبديل الوضع النهاري والليلي">☀️ وضع نهاري</button>
   <div class="hero-inner">
     <p class="branch">فرع المدينة المنورة</p>
     <h1 id="heroTitle">حركة الخزينة فرع المدينة</h1>
@@ -254,6 +281,7 @@ body.locked #gate{display:flex}
 <nav class="screen-nav" aria-label="شاشات التطبيق">
   <button type="button" class="screen-btn active" id="dayScreenBtn" aria-pressed="true">حركة اليوم</button>
   <button type="button" class="screen-btn" id="savedScreenBtn" aria-pressed="false">الأيام المحفوظة (<span id="savedCount">0</span>)</button>
+  <button type="button" class="screen-btn" id="reportsScreenBtn" aria-pressed="false">التقارير</button>
 </nav>
 <nav class="sheet-tabs" id="sheetTabs" aria-label="أيام الشهر — تاب لكل يوم"></nav>
 <main class="wrap">
@@ -330,7 +358,32 @@ body.locked #gate{display:flex}
     <div class="month-grid" id="monthGrid"></div>
   </section>
 
+  <!-- Reports -->
+  <section class="card" id="reportsScreen" aria-label="التقارير">
+    <h2><span class="dot"></span>التقارير</h2>
+    <p class="hint">عجز وزيادة كل نقطة بيع باسم الكاشير، من النقدية الفعلية المستلمة مقارنة بصافي نقدية الكاشير. العجز والزيادة يُجمعان منفصلين ولا يُخصم أحدهما من الآخر.</p>
+    <div class="month-picker">
+      <label for="reportMonthInput" style="font-weight:700">الشهر:</label>
+      <input type="month" id="reportMonthInput" value="2026-12">
+    </div>
+    <div class="report-filters" role="group" aria-label="نوع تقرير العجز والزيادة">
+      <button type="button" class="mini-btn active" data-rfilter="all">العجز والزيادة يوميًا</button>
+      <button type="button" class="mini-btn" data-rfilter="shortage">العجز فقط</button>
+      <button type="button" class="mini-btn" data-rfilter="surplus">الزيادة فقط</button>
+    </div>
+    <div id="diffReportWrap" style="overflow-x:auto"></div>
+    <div class="month-grid" id="diffReportTotals"></div>
+    <h2 style="margin-top:26px"><span class="dot"></span>تقرير المبيعات اليومي والشهري</h2>
+    <p class="hint">مبيعات اليوم الحالي، وإجمالي الشهر، والمتوسط اليومي للشهر. النص جاهز للنسخ والإرسال.</p>
+    <div class="month-grid" id="salesReportStats"></div>
+    <textarea id="salesReportText" readonly aria-label="نص تقرير المبيعات القابل للنسخ"></textarea>
+    <div class="actions">
+      <button class="btn primary" id="copySalesReportBtn" type="button">نسخ تقرير المبيعات</button>
+    </div>
+  </section>
+
 </main>
+<div id="thermalPrint" aria-hidden="true"></div>
 
 <footer>حركة الخزينة فرع المدينة — مبنية على ملف الإكسيل اليومي: نقاط 500 / 501 / 502، موازنات الشبكة، ومطابقة الرصيد الفعلي.</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span></div>
@@ -351,9 +404,26 @@ var SECTIONS = [
 ];
 
 function blankRows(){ return [{name:"", amount:""}]; }
+/* Default cashier per POS (device setting; each day also stores its own cashier name) */
+var CASHIER_LS_KEY = "khazina-default-cashiers-v1";
+var defaultCashiers = {};
+try{ defaultCashiers = JSON.parse(localStorage.getItem(CASHIER_LS_KEY) || "{}") || {}; }catch(e){ defaultCashiers = {}; }
+function saveDefaultCashiers(){ try{ localStorage.setItem(CASHIER_LS_KEY, JSON.stringify(defaultCashiers)); }catch(e){} }
+function deriveDefaultCashiers(){
+  var dates = Object.keys(saved).sort();
+  for (var i = dates.length - 1; i >= 0; i--){
+    var any = false;
+    POS_IDS.forEach(function(id){
+      var nm = saved[dates[i]].pos[id] && saved[dates[i]].pos[id].cashier;
+      if (nm && !defaultCashiers[id]){ defaultCashiers[id] = nm; any = true; }
+    });
+    if (any) break;
+  }
+  saveDefaultCashiers();
+}
 function blankDay(date, opening){
   var pos = {};
-  POS_IDS.forEach(function(id){ pos[id] = {sales:"", returns:"", balances:["","","",""]}; });
+  POS_IDS.forEach(function(id){ pos[id] = {sales:"", returns:"", balances:["","","",""], cashier:defaultCashiers[id]||"", actualCash:""}; });
   var sections = {};
   SECTIONS.forEach(function(s){ sections[s.key] = blankRows(); });
   return {date:date, opening:(opening==null?"":opening), actual:"", pos:pos, sections:sections};
@@ -392,7 +462,9 @@ function sanitizeDay(dt, d){
   POS_IDS.forEach(function(id){
     var p = d.pos[id] || {};
     out.pos[id] = {sales:numOrBlank(p.sales), returns:numOrBlank(p.returns),
-      balances:[0,1,2,3].map(function(i){ return numOrBlank((p.balances||[])[i]); })};
+      balances:[0,1,2,3].map(function(i){ return numOrBlank((p.balances||[])[i]); }),
+      cashier:String(p.cashier || defaultCashiers[id] || "").slice(0,80),
+      actualCash:numOrBlank(p.actualCash)};
   });
   SECTIONS.forEach(function(sec){
     var rows = Array.isArray(d.sections[sec.key]) ? d.sections[sec.key] : [];
@@ -409,6 +481,7 @@ Object.keys(SEED_DAYS).forEach(function(dt){
   if (!saved[dt]) saved[dt] = sanitizeDay(dt, clone(SEED_DAYS[dt]));
 });
 persist();
+deriveDefaultCashiers();
 var _dates=Object.keys(saved).sort(); current = _dates.length ? clone(saved[_dates[_dates.length-1]]) : sampleDay();
 
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
@@ -426,7 +499,15 @@ function calc(day){
     var p = day.pos[id];
     var sales = n(p.sales), ret = n(p.returns), net = sales - ret;
     var bal = p.balances.reduce(function(s,b){ return s + n(b); }, 0);
-    c.pos[id] = {sales:sales, returns:ret, net:net, balances:bal, cashierNet:net - bal};
+    var cashierNet = net - bal;
+    var hasActualCash = !(p.actualCash === "" || p.actualCash == null);
+    var actualCash = n(p.actualCash);
+    var posDiff = hasActualCash ? actualCash - cashierNet : 0;
+    c.pos[id] = {sales:sales, returns:ret, net:net, balances:bal, cashierNet:cashierNet,
+      cashier:String(p.cashier || defaultCashiers[id] || ""),
+      actualCash:actualCash, hasActualCash:hasActualCash, diff:posDiff,
+      shortage:(hasActualCash && posDiff < -0.005) ? -posDiff : 0,
+      surplus:(hasActualCash && posDiff > 0.005) ? posDiff : 0};
     c.sales += sales; c.returns += ret; c.netSales += net; c.network += bal;
   });
   SECTIONS.forEach(function(s){
@@ -474,17 +555,40 @@ function renderPOS(){
         + '<input type="number" step="0.01" inputmode="decimal" class="num" style="text-align:left" id="bal'+id+'_'+i+'" data-pos="'+id+'" data-bal="'+i+'" value="'+escapeAttr(p.balances[i])+'" placeholder="0.00"></div>';
     }
     html += '</div></div>'
+      + '<div class="pos-fields" style="margin-top:12px">'
+      +   '<div class="field"><label for="cashier'+id+'">اسم الكاشير (هذا اليوم)</label>'
+      +   '<input type="text" id="cashier'+id+'" data-pos="'+id+'" data-cashier="1" value="'+escapeAttr(p.cashier||"")+'" placeholder="اسم الكاشير"></div>'
+      +   '<div class="field"><label for="defCashier'+id+'">الكاشير الافتراضي لنقطة '+id+'</label>'
+      +   '<input type="text" id="defCashier'+id+'" data-pos="'+id+'" data-defcashier="1" value="'+escapeAttr(defaultCashiers[id]||"")+'" placeholder="الافتراضي"></div>'
+      +   '<div class="field"><label for="actualCash'+id+'">النقدية الفعلية المستلمة (ر.س)</label>'
+      +   '<input type="number" step="0.01" inputmode="decimal" class="num" style="text-align:left" id="actualCash'+id+'" data-pos="'+id+'" data-actualcash="1" value="'+escapeAttr(p.actualCash)+'" placeholder="المعدود فعلًا"></div>'
+      + '</div>'
       + '<div class="cashier-net"><span>صافي النقدية كاشير '+id+'</span><span class="v num" id="cashierNet'+id+'">0</span></div>'
+      + '<div class="pos-diff" id="posDiff'+id+'"><span>العجز / الزيادة</span><span class="num" id="posDiffVal'+id+'">—</span></div>'
+      + '<button type="button" class="btn navy thermal-btn" data-thermal="'+id+'">🖨 طباعة تسوية حرارية لنقطة '+id+'</button>'
       + '</div>';
   });
   $("posGrid").innerHTML = html;
-  $("posGrid").querySelectorAll("input").forEach(function(inp){
+  $("posGrid").querySelectorAll("input[data-pos]").forEach(function(inp){
     inp.addEventListener("input", function(){
       var id = inp.getAttribute("data-pos");
       if (inp.hasAttribute("data-bal")) current.pos[id].balances[+inp.getAttribute("data-bal")] = inp.value;
-      else current.pos[id][inp.getAttribute("data-f")] = inp.value;
+      else if (inp.hasAttribute("data-cashier")) current.pos[id].cashier = inp.value;
+      else if (inp.hasAttribute("data-actualcash")) current.pos[id].actualCash = inp.value;
+      else if (inp.hasAttribute("data-defcashier")){
+        var oldDef = defaultCashiers[id] || "";
+        defaultCashiers[id] = inp.value; saveDefaultCashiers();
+        if (!current.pos[id].cashier || current.pos[id].cashier === oldDef){
+          current.pos[id].cashier = inp.value;
+          var ci = $("cashier"+id); if (ci) ci.value = inp.value;
+        }
+      }
+      else if (inp.hasAttribute("data-f")) current.pos[id][inp.getAttribute("data-f")] = inp.value;
       update();
     });
+  });
+  $("posGrid").querySelectorAll("[data-thermal]").forEach(function(btn){
+    btn.addEventListener("click", function(){ printThermal(btn.getAttribute("data-thermal")); });
   });
 }
 
@@ -565,6 +669,14 @@ function update(){
     var cn = $("cashierNet"+id);
     cn.textContent = fmt(c.pos[id].cashierNet);
     cn.classList.toggle("neg", c.pos[id].cashierNet < -0.005);
+    var pd = $("posDiff"+id), pv = $("posDiffVal"+id);
+    if (pd && pv){
+      var who = c.pos[id].cashier ? " — " + c.pos[id].cashier : "";
+      if (!c.pos[id].hasActualCash){ pd.className = "pos-diff"; pv.textContent = "أدخل النقدية الفعلية"; }
+      else if (c.pos[id].shortage > 0){ pd.className = "pos-diff short"; pv.textContent = "عجز " + fmt(c.pos[id].shortage) + who; }
+      else if (c.pos[id].surplus > 0){ pd.className = "pos-diff surp"; pv.textContent = "زيادة " + fmt(c.pos[id].surplus) + who; }
+      else { pd.className = "pos-diff surp"; pv.textContent = "مطابقة ✓" + who; }
+    }
   });
   /* section totals */
   SECTIONS.forEach(function(s){ $("total-"+s.key).textContent = fmt(c.sections[s.key]); });
@@ -603,21 +715,177 @@ function update(){
     + ledgerRow("مبيعات آجل", c.sections.credit);
   renderTabs();
   renderDays();
+  renderReports();
 }
 
 
 function showScreen(name){
-  var savedView = name === "saved";
+  var savedView = name === "saved", reportsView = name === "reports";
   document.body.classList.toggle("show-saved", savedView);
-  $("dayScreenBtn").classList.toggle("active", !savedView);
+  document.body.classList.toggle("show-reports", reportsView);
+  $("dayScreenBtn").classList.toggle("active", !savedView && !reportsView);
   $("savedScreenBtn").classList.toggle("active", savedView);
-  $("dayScreenBtn").setAttribute("aria-pressed", String(!savedView));
+  $("reportsScreenBtn").classList.toggle("active", reportsView);
+  $("dayScreenBtn").setAttribute("aria-pressed", String(!savedView && !reportsView));
   $("savedScreenBtn").setAttribute("aria-pressed", String(savedView));
+  $("reportsScreenBtn").setAttribute("aria-pressed", String(reportsView));
   if (savedView) renderDays();
+  if (reportsView) renderReports();
   window.scrollTo({top:0, behavior:"smooth"});
 }
 $("dayScreenBtn").addEventListener("click", function(){ showScreen("day"); });
 $("savedScreenBtn").addEventListener("click", function(){ showScreen("saved"); });
+$("reportsScreenBtn").addEventListener("click", function(){ showScreen("reports"); });
+
+/* ================= Reports ================= */
+var reportFilter = "all";
+function reportDays(month){
+  var map = {};
+  Object.keys(saved).forEach(function(dt){ if (dt.slice(0,7) === month) map[dt] = saved[dt]; });
+  if (current.date && current.date.slice(0,7) === month) map[current.date] = current;
+  return Object.keys(map).sort().map(function(dt){ return {date:dt, day:map[dt], c:calc(map[dt])}; });
+}
+function renderReports(){
+  if (!$("diffReportWrap")) return;
+  var month = $("reportMonthInput").value || current.date.slice(0,7);
+  var rows = reportDays(month);
+  var entries = [], totShort = 0, totSurp = 0, byCashier = {};
+  rows.forEach(function(r){
+    POS_IDS.forEach(function(id){
+      var p = r.c.pos[id];
+      if (!p.hasActualCash) return;
+      totShort += p.shortage; totSurp += p.surplus;
+      var who = p.cashier || ("كاشير " + id);
+      if (!byCashier[who]) byCashier[who] = {shortage:0, surplus:0};
+      byCashier[who].shortage += p.shortage; byCashier[who].surplus += p.surplus;
+      entries.push({date:r.date, id:id, cashier:who, expected:p.cashierNet,
+        actual:p.actualCash, shortage:p.shortage, surplus:p.surplus});
+    });
+  });
+  var shown = entries.filter(function(e){
+    return reportFilter === "all" || (reportFilter === "shortage" ? e.shortage > 0 : e.surplus > 0);
+  });
+  if (!shown.length){
+    $("diffReportWrap").innerHTML = '<div class="empty">لا توجد تسويات نقدية فعلية في هذا الشهر بعد — أدخل «النقدية الفعلية المستلمة» في بطاقة كل نقطة بيع.</div>';
+  } else {
+    var html = '<table class="days-table"><thead><tr><th>اليوم</th><th>النقطة</th><th>الكاشير</th>'
+      + '<th class="hide-m">المفروض نقدًا</th><th class="hide-m">المستلم فعلًا</th><th>العجز</th><th>الزيادة</th></tr></thead><tbody>';
+    shown.forEach(function(e){
+      var p = e.date.split("-");
+      html += '<tr><td><strong>'+p[2]+"/"+p[1]+"/"+p[0]+'</strong></td><td class="num">'+e.id+'</td><td>'+escapeAttr(e.cashier)+'</td>'
+        + '<td class="amt num hide-m">'+fmt(e.expected)+'</td><td class="amt num hide-m">'+fmt(e.actual)+'</td>'
+        + '<td>'+(e.shortage>0?'<span class="pill bad">عجز '+fmt(e.shortage)+'</span>':'—')+'</td>'
+        + '<td>'+(e.surplus>0?'<span class="pill ok">زيادة '+fmt(e.surplus)+'</span>':'—')+'</td></tr>';
+    });
+    html += '</tbody></table>';
+    $("diffReportWrap").innerHTML = html;
+  }
+  var cashierStats = Object.keys(byCashier).sort().map(function(who){
+    return [who + " — عجز / زيادة", fmt(byCashier[who].shortage) + " / " + fmt(byCashier[who].surplus), false];
+  });
+  $("diffReportTotals").innerHTML =
+    [["إجمالي العجز (منفصل)", totShort], ["إجمالي الزيادة (منفصلة)", totSurp],
+     ["عدد التسويات", entries.length, false]].concat(cashierStats).map(function(s){
+      return '<div class="mstat"><div class="k">'+escapeAttr(s[0])+'</div><div class="v num">'+(s[2]===false ? s[1] : fmt(s[1]))+'</div></div>';
+    }).join("");
+  /* Sales report */
+  var cc = calc(current);
+  var monthSales = 0, monthNet = 0, monthReturns = 0, salesDays = 0;
+  rows.forEach(function(r){ monthSales += r.c.sales; monthNet += r.c.netSales; monthReturns += r.c.returns;
+    if (r.c.sales > 0) salesDays++; });
+  var avg = salesDays ? monthSales / salesDays : 0;
+  var avgNet = salesDays ? monthNet / salesDays : 0;
+  var dp = current.date.split("-"), mp = month.split("-");
+  var todayLabel = dp.length===3 ? dp[2]+"/"+dp[1]+"/"+dp[0] : current.date;
+  $("salesReportStats").innerHTML =
+    [["مبيعات اليوم " + todayLabel, cc.sales], ["صافي مبيعات اليوم", cc.netSales],
+     ["إجمالي مبيعات الشهر", monthSales], ["صافي مبيعات الشهر", monthNet],
+     ["المتوسط اليومي للشهر", avg], ["متوسط الصافي اليومي", avgNet],
+     ["أيام فيها مبيعات", salesDays, false]].map(function(s){
+      return '<div class="mstat"><div class="k">'+escapeAttr(s[0])+'</div><div class="v num">'+(s[2]===false ? s[1] : fmt(s[1]))+'</div></div>';
+    }).join("");
+  $("salesReportText").value =
+    "تقرير مبيعات فرع المدينة\n"
+    + "اليوم: " + todayLabel + "\n"
+    + "مبيعات اليوم: " + fmt(cc.sales) + " ر.س\n"
+    + "مرتجع اليوم: " + fmt(cc.returns) + " ر.س\n"
+    + "صافي مبيعات اليوم: " + fmt(cc.netSales) + " ر.س\n"
+    + POS_IDS.map(function(id){ return "نقطة " + id + (cc.pos[id].cashier ? " (" + cc.pos[id].cashier + ")" : "")
+        + ": " + fmt(cc.pos[id].sales) + " ر.س"; }).join("\n") + "\n"
+    + "الشهر: " + (mp.length===2 ? mp[1]+"/"+mp[0] : month) + "\n"
+    + "إجمالي مبيعات الشهر: " + fmt(monthSales) + " ر.س\n"
+    + "صافي مبيعات الشهر: " + fmt(monthNet) + " ر.س\n"
+    + "المتوسط اليومي للشهر: " + fmt(avg) + " ر.س (" + salesDays + " يوم فيه مبيعات)";
+}
+document.querySelectorAll("[data-rfilter]").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    reportFilter = btn.getAttribute("data-rfilter");
+    document.querySelectorAll("[data-rfilter]").forEach(function(b){
+      b.classList.toggle("active", b === btn); });
+    renderReports();
+  });
+});
+$("reportMonthInput").addEventListener("change", function(){
+  $("monthInput").value = this.value; renderReports(); renderDays();
+});
+$("copySalesReportBtn").addEventListener("click", function(){
+  var t = $("salesReportText");
+  function done(){ toast("تم نسخ تقرير المبيعات ✓"); }
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(t.value).then(done, function(){ t.select(); document.execCommand("copy"); done(); });
+  else { t.select(); document.execCommand("copy"); done(); }
+});
+
+/* ================= Thermal settlement print (80mm) ================= */
+function printThermal(id){
+  var c = calc(current), p = c.pos[id], raw = current.pos[id];
+  var dp = current.date.split("-");
+  var dateLabel = dp.length===3 ? dp[2]+"/"+dp[1]+"/"+dp[0] : current.date;
+  var diffLine = !p.hasActualCash ? "لم تُدخل النقدية الفعلية"
+    : p.shortage > 0 ? "العجز: " + fmt(p.shortage) + " ر.س"
+    : p.surplus > 0 ? "الزيادة: " + fmt(p.surplus) + " ر.س" : "مطابقة ✓";
+  var balRows = raw.balances.map(function(b, i){
+    return n(b) ? '<tr><td>موازنة '+(i+1)+'</td><td class="num">'+fmt(n(b))+'</td></tr>' : "";
+  }).join("");
+  $("thermalPrint").innerHTML =
+    '<h2>تسوية نقطة بيع ' + id + '</h2>'
+    + '<div class="c">حركة الخزينة فرع المدينة</div>'
+    + '<div class="c">التاريخ: ' + dateLabel + '</div>'
+    + '<div class="c">الكاشير: ' + escapeAttr(p.cashier || "—") + '</div><hr>'
+    + '<table>'
+    + '<tr><td>المبيعات</td><td class="num">'+fmt(p.sales)+'</td></tr>'
+    + '<tr><td>المرتجع</td><td class="num">'+fmt(p.returns)+'</td></tr>'
+    + '<tr><td>صافي المبيعات</td><td class="num">'+fmt(p.net)+'</td></tr>'
+    + balRows
+    + '<tr><td>إجمالي موازنات الشبكة</td><td class="num">'+fmt(p.balances)+'</td></tr>'
+    + '<tr><td class="big">صافي النقدية المفروض</td><td class="num big">'+fmt(p.cashierNet)+'</td></tr>'
+    + '<tr><td>النقدية الفعلية المستلمة</td><td class="num">'+(p.hasActualCash ? fmt(p.actualCash) : "—")+'</td></tr>'
+    + '</table><hr>'
+    + '<div class="c big">' + diffLine + '</div><hr>'
+    + '<div>توقيع الكاشير: ....................</div>'
+    + '<div>توقيع المستلم: ....................</div>';
+  document.body.classList.add("print-thermal");
+  window.print();
+  setTimeout(function(){ document.body.classList.remove("print-thermal"); }, 500);
+}
+window.addEventListener("afterprint", function(){ document.body.classList.remove("print-thermal"); });
+
+/* ================= Light / dark mode ================= */
+var THEME_KEY = "khazina-theme-v1";
+function applyTheme(t){
+  document.documentElement.setAttribute("data-theme", t);
+  $("themeBtn").textContent = t === "dark" ? "🌙 وضع ليلي" : "☀️ وضع نهاري";
+  try{ localStorage.setItem(THEME_KEY, t); }catch(e){}
+}
+(function(){
+  var savedTheme = null;
+  try{ savedTheme = localStorage.getItem(THEME_KEY); }catch(e){}
+  if (!savedTheme) savedTheme = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  applyTheme(savedTheme);
+})();
+$("themeBtn").addEventListener("click", function(){
+  applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+});
 
 function renderTabs(){
   var dates = {};
@@ -758,7 +1026,9 @@ $("newDayBtn").addEventListener("click", function(){
   toast("يوم جديد برصيد افتتاحي = فعلي اليوم السابق");
   window.scrollTo({top:0, behavior:"smooth"});
 });
-$("monthInput").addEventListener("change", update);
+$("monthInput").addEventListener("change", function(){
+  $("reportMonthInput").value = this.value; update();
+});
 
 /* ================= Export / import / print ================= */
 function download(name, content, type){
@@ -783,6 +1053,10 @@ $("csvBtn").addEventListener("click", function(){
     lines.push(["نقطة "+id+" صافي مبيعات", c.pos[id].net].map(csvCell).join(","));
     lines.push(["نقطة "+id+" موازنات شبكة", c.pos[id].balances].map(csvCell).join(","));
     lines.push(["نقطة "+id+" صافي نقدية كاشير", c.pos[id].cashierNet].map(csvCell).join(","));
+    lines.push(["نقطة "+id+" الكاشير", c.pos[id].cashier].map(csvCell).join(","));
+    lines.push(["نقطة "+id+" نقدية فعلية مستلمة", c.pos[id].hasActualCash ? c.pos[id].actualCash : ""].map(csvCell).join(","));
+    lines.push(["نقطة "+id+" عجز", c.pos[id].shortage].map(csvCell).join(","));
+    lines.push(["نقطة "+id+" زيادة", c.pos[id].surplus].map(csvCell).join(","));
   });
   SECTIONS.forEach(function(s){
     current.sections[s.key].forEach(function(r){
@@ -911,10 +1185,11 @@ function dbLoadDays(){
     .then(function(rows){
       saved = {};
       (rows || []).forEach(function(r){ var d = sanitizeDay(r.day, r.data); if (d) saved[r.day] = d; });
-      persist();
+      persist(); deriveDefaultCashiers();
       var dates = Object.keys(saved).sort();
       current = dates.length ? clone(saved[dates[dates.length-1]]) : sampleDay();
       $("monthInput").value = current.date.slice(0,7);
+      $("reportMonthInput").value = current.date.slice(0,7);
       syncHeaderInputs(); renderPOS(); renderSections(); update();
       syncNote("متصل بقاعدة البيانات — " + dates.length + " يوم محفوظ");
     });
@@ -992,6 +1267,7 @@ $("logoutBtn").addEventListener("click", function(){ signOut(""); });
 
 /* ================= Init ================= */
 $("monthInput").value = current.date.slice(0,7);
+$("reportMonthInput").value = current.date.slice(0,7);
 syncHeaderInputs();
 renderPOS();
 renderSections();
