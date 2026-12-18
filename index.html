@@ -766,7 +766,7 @@ function renderPOS(){
 }
 
 function sectionCard(s){
-  var html = '<div class="card" style="margin-bottom:0"'+(s.key==="credit"?' id="creditCard"':'')+'><h2><span class="dot"></span>'+s.title+'</h2>'
+  var html = '<div class="card" style="margin-bottom:0"'+(s.key==="credit"?' id="creditCard"':'')+'><h2><span class="dot"></span>'+s.title+' <small class="sec-hint">'+(s.hint||"")+'</small></h2>'
       + '<div class="rows" id="rows-'+s.key+'">';
     current.sections[s.key].forEach(function(r, idx){
       html += '<div class="row">'
