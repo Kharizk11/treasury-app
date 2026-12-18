@@ -64,6 +64,13 @@ input{min-height:40px}
 .sheet-tabs{position:sticky;top:0;z-index:50;background:var(--navy);padding:8px 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;box-shadow:0 4px 14px rgba(11,34,57,.25)}
 .sheet-tab{flex:0 0 auto;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#dbe7df;border-radius:10px 10px 0 0;padding:8px 14px;font-weight:700;min-height:42px}
 .sheet-tab.active{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.screen-nav{display:flex;gap:8px;justify-content:center;padding:14px 14px 0;max-width:1180px;margin:0 auto}
+.screen-btn{flex:1;max-width:340px;min-height:48px;border-radius:14px;border:2px solid var(--navy);background:var(--card);color:var(--navy);font-family:Cairo,sans-serif;font-weight:800;font-size:1rem;cursor:pointer}
+.screen-btn.active{background:var(--navy);color:#fff}
+body:not(.show-saved) #savedScreen{display:none}
+body.show-saved .sheet-tabs{display:none}
+body.show-saved main.wrap>*:not(#savedScreen){display:none}
+@media print{.screen-nav,#savedScreen{display:none!important}}
 /* ---------- Layout ---------- */
 .wrap{max-width:1180px;margin:-34px auto 0;padding:0 14px 44px;position:relative}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
@@ -179,7 +186,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 16px 30px;color:var(--muted);fon
 }
 
 /* ---------- Login gate (database version) ---------- */
-body.locked .hero,body.locked .sheet-tabs,body.locked main,body.locked footer{display:none!important}
+body.locked .hero,body.locked .screen-nav,body.locked .sheet-tabs,body.locked main,body.locked footer{display:none!important}
 #gate{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:18px;
   background:linear-gradient(150deg,var(--navy) 0%,#0d3049 55%,var(--green) 135%)}
 body.locked #gate{display:flex}
@@ -241,6 +248,10 @@ body.locked #gate{display:flex}
   <div class="arches"></div>
 </header>
 
+<nav class="screen-nav" aria-label="شاشات التطبيق">
+  <button type="button" class="screen-btn active" id="dayScreenBtn" aria-pressed="true">حركة اليوم</button>
+  <button type="button" class="screen-btn" id="savedScreenBtn" aria-pressed="false">الأيام المحفوظة (<span id="savedCount">0</span>)</button>
+</nav>
 <nav class="sheet-tabs" id="sheetTabs" aria-label="أيام الشهر — تاب لكل يوم"></nav>
 <main class="wrap">
 
@@ -304,7 +315,7 @@ body.locked #gate{display:flex}
   </section>
 
   <!-- Saved days + monthly -->
-  <section class="card" aria-label="الأيام المحفوظة والملخص الشهري">
+  <section class="card" id="savedScreen" aria-label="الأيام المحفوظة والملخص الشهري">
     <h2><span class="dot"></span>الأيام المحفوظة والملخص الشهري</h2>
     <p class="hint">النقص والزيادة يُجمعان منفصلين ولا يُخصم أحدهما من الآخر أبدًا.</p>
     <div class="month-picker">
@@ -586,6 +597,19 @@ function update(){
 }
 
 
+function showScreen(name){
+  var savedView = name === "saved";
+  document.body.classList.toggle("show-saved", savedView);
+  $("dayScreenBtn").classList.toggle("active", !savedView);
+  $("savedScreenBtn").classList.toggle("active", savedView);
+  $("dayScreenBtn").setAttribute("aria-pressed", String(!savedView));
+  $("savedScreenBtn").setAttribute("aria-pressed", String(savedView));
+  if (savedView) renderDays();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+$("dayScreenBtn").addEventListener("click", function(){ showScreen("day"); });
+$("savedScreenBtn").addEventListener("click", function(){ showScreen("saved"); });
+
 function renderTabs(){
   var dates = {};
   Object.keys(SEED_DAYS).forEach(function(dt){ dates[dt]=1; });
@@ -611,6 +635,7 @@ function renderTabs(){
 }
 
 function renderDays(){
+  $("savedCount").textContent = Object.keys(saved).length;
   var month = $("monthInput").value || current.date.slice(0,7);
   var dates = Object.keys(saved).filter(function(dt){ return dt.slice(0,7) === month; }).sort();
   var wrap = $("daysWrap");
@@ -685,6 +710,7 @@ function syncHeaderInputs(){
 }
 function loadDay(date){
   if (!saved[date]) return;
+  showScreen("day");
   current = clone(saved[date]);
   syncHeaderInputs(); renderPOS(); renderSections(); update();
   toast("تم فتح يوم " + date.split("-").reverse().join("/"));
