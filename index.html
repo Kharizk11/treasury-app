@@ -312,6 +312,20 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 #logoutBtn:hover,#themeBtn:hover{transform:translateY(-1px);background:rgba(255,255,255,.22)}
 .sheet-tabs{top:0}
 @media(max-width:640px){.hero{padding:8px 10px}.hero h1{font-size:.95rem!important}#syncNote{display:none}}
+
+.sec-hint{font-size:.72rem;color:var(--muted);font-weight:600}
+@media(max-width:760px){
+ input,select,textarea{font-size:16px!important;min-height:46px}
+ button{min-height:44px}
+ .screen-nav{position:fixed;bottom:0;left:0;right:0;z-index:70;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));overflow-x:auto;flex-wrap:nowrap;box-shadow:0 -6px 20px rgba(0,0,0,.18)}
+ .screen-nav button{flex:0 0 auto;border-radius:999px}
+ body{padding-bottom:76px}
+ .sheet-tabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}
+ .sheet-tabs button{flex:0 0 auto}
+ .kpis{grid-template-columns:1fr 1fr!important}
+ .card{border-radius:16px}
+ table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+}
 </style>
 </head>
 <body class="locked">
@@ -516,11 +530,11 @@ function persistSettings(){
     if (current.date){ saved[current.date] = clone(current); persist(); if (typeof dbUpsertDay === "function") dbUpsertDay(current.date); } }
 }
 var SECTIONS = [
-  {key:"company",   title:"مدفوعات الشركات نقدًا", hint:"مدفوعات نقدية للموردين والشركات."},
+  {key:"company",   title:"مدفوعات الموردين نقدًا", hint:"مدفوعات نقدية للموردين والشركات."},
   {key:"expenses",  title:"المصروفات",             hint:"مصروفات متنوعة، عجز هللات، مياه، مناديل…"},
   {key:"salaries",  title:"مرتبات",                hint:"مرتبات مدفوعة نقدًا من الخزينة."},
   {key:"advances",  title:"سلف",                   hint:"سلف وعجز كاشير يُخصم من الخزينة."},
-  {key:"transfers", title:"تحويلات الشركات",       hint:"مبالغ محوّلة للشركات بدل النقد."},
+  {key:"transfers", title:"تحويلات العملاء",       hint:"حوالات بنكية واردة من العملاء — تُخصم من الكاش المتوقع."},
   {key:"deposits",  title:"الإيداعات النقدية",     hint:"إيداع نقدي في البنك (الأهلي وغيره)."},
   {key:"receipts",  title:"سند قبض نقدي / مقبوضات",hint:"مقبوضات نقدية واردة للخزينة."},
   {key:"credit",    title:"مبيعات آجل",            hint:"مبيعات آجلة مسجلة على العملاء."}
@@ -836,11 +850,11 @@ function update(){
       ledgerRow("رصيد اليوم السابق", c.opening)
     + ledgerRow("الوارد — إجمالي المبيعات", c.sales, "in")
     + ledgerRow("مقبوضات (سند قبض)", c.sections.receipts, "in")
-    + ledgerRow("مدفوعات الشركات نقدًا", c.sections.company, "out", "sub")
+    + ledgerRow("مدفوعات الموردين نقدًا", c.sections.company, "out", "sub")
     + ledgerRow("المصروفات", c.sections.expenses, "out", "sub")
     + ledgerRow("سلف", c.sections.advances, "out", "sub")
     + ledgerRow("مرتبات", c.sections.salaries, "out", "sub")
-    + ledgerRow("تحويلات الشركات", c.sections.transfers, "out", "sub")
+    + ledgerRow("تحويلات العملاء", c.sections.transfers, "out", "sub")
     + ledgerRow("سند صرف نقاط البيع (الشبكات)", c.network, "out", "sub")
     + ledgerRow("إجمالي المدفوعات", c.payments, "out", "total")
     + ledgerRow("المرتجع", c.returns, "out")
@@ -1396,9 +1410,9 @@ function renderDays(){
     ["أيام محفوظة", dates.length, false],
     ["إجمالي المبيعات", agg.sales], ["المرتجع", agg.returns], ["صافي المبيعات", agg.netSales],
     ["إجمالي الشبكات", agg.network], ["إجمالي الكاش", agg.cash],
-    ["مدفوعات الشركات", agg.company], ["المصروفات", agg.expenses],
+    ["مدفوعات الموردين", agg.company], ["المصروفات", agg.expenses],
     ["مرتبات", agg.salaries], ["سلف", agg.advances],
-    ["تحويلات الشركات", agg.transfers], ["الإيداعات", agg.deposits],
+    ["تحويلات العملاء", agg.transfers], ["الإيداعات", agg.deposits],
     ["المقبوضات", agg.receipts], ["مبيعات آجل", agg.credit],
     ["إجمالي النقص (منفصل)", agg.shortage], ["إجمالي الزيادة (منفصلة)", agg.surplus],
     ["آخر رصيد فعلي", lastActual]
@@ -1517,8 +1531,8 @@ $("monthCsvBtn").addEventListener("click", function(){
     lines.push([dt, c.netSales, c.network, c.sections.deposits, c.actual, c.shortage, c.surplus].map(csvCell).join(","));
   });
   [["إجمالي المبيعات",agg.sales],["المرتجع",agg.returns],["صافي المبيعات",agg.netSales],
-   ["إجمالي الشبكات",agg.network],["مدفوعات الشركات",agg.company],["المصروفات",agg.expenses],
-   ["مرتبات",agg.salaries],["سلف",agg.advances],["تحويلات الشركات",agg.transfers],
+   ["إجمالي الشبكات",agg.network],["مدفوعات الموردين",agg.company],["المصروفات",agg.expenses],
+   ["مرتبات",agg.salaries],["سلف",agg.advances],["تحويلات العملاء",agg.transfers],
    ["الإيداعات",agg.deposits],["المقبوضات",agg.receipts],["مبيعات آجل",agg.credit],
    ["إجمالي النقص (منفصل)",agg.shortage],["إجمالي الزيادة (منفصلة)",agg.surplus],
    ["آخر رصيد فعلي",renderDays._lastActual]
