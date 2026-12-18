@@ -62,8 +62,8 @@ input{min-height:40px}
 .sheet-tabs{position:sticky;top:0;z-index:50;background:var(--navy);padding:8px 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;box-shadow:0 4px 14px rgba(11,34,57,.25)}
 .sheet-tab{flex:0 0 auto;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#dbe7df;border-radius:10px 10px 0 0;padding:8px 14px;font-weight:700;min-height:42px}
 .sheet-tab.active{background:var(--gold);color:var(--navy);border-color:var(--gold)}
-.screen-nav{display:flex;gap:8px;justify-content:stretch;padding:14px 14px 0;width:100%;max-width:none;margin:0}
-.screen-btn{flex:1;max-width:none;min-height:48px;border-radius:14px;border:2px solid var(--navy);background:var(--card);color:var(--navy);font-family:Cairo,sans-serif;font-weight:800;font-size:1rem;cursor:pointer}
+.screen-nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:stretch;padding:14px 14px 0;width:100%;max-width:none;margin:0}
+.screen-btn{flex:1 1 30%;max-width:none;min-height:48px;border-radius:14px;border:2px solid var(--navy);background:var(--card);color:var(--navy);font-family:Cairo,sans-serif;font-weight:800;font-size:1rem;cursor:pointer}
 .screen-btn.active{background:var(--navy);color:#fff}
 body:not(.show-saved) #savedScreen{display:none}
 body.show-saved .sheet-tabs{display:none}
@@ -206,9 +206,13 @@ body.locked #gate{display:flex}
 :root[data-theme="light"]{--bg:#eef2ee;--card:#ffffff;--ink:#16232e;--muted:#5d6d78;--line:#dbe3dd;--soft:#f4f7f4;--input:#fbfcfb;--red:#b3261e;--redbg:#fdeceb;--okbg:#e6f4ec;--amberbg:#fdf3d7;--shadow:0 6px 22px rgba(11,34,57,.08)}
 :root[data-theme="dark"]{--bg:#0a141d;--card:#12202e;--ink:#e8eef2;--muted:#9db0bd;--line:#22384a;--soft:#16283a;--input:#0e1c29;--red:#ff8a80;--redbg:#3a1a18;--okbg:#123528;--amberbg:#38300f;--shadow:0 6px 22px rgba(0,0,0,.35)}
 #themeBtn{position:absolute;inset-inline-end:14px;top:14px;z-index:5;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:7px 14px;font-weight:800;min-height:40px}
-body.show-reports .sheet-tabs{display:none}
-body.show-reports main.wrap>*:not(#reportsScreen){display:none}
-body:not(.show-reports) #reportsScreen{display:none}
+body.show-diff .sheet-tabs,body.show-sales .sheet-tabs,body.show-daily .sheet-tabs{display:none}
+body.show-diff main.wrap>*:not(#diffScreen){display:none}
+body.show-sales main.wrap>*:not(#salesScreen){display:none}
+body.show-daily main.wrap>*:not(#dailyScreen){display:none}
+body:not(.show-diff) #diffScreen{display:none}
+body:not(.show-sales) #salesScreen{display:none}
+body:not(.show-daily) #dailyScreen{display:none}
 body.show-settings .sheet-tabs{display:none}
 body.show-settings main.wrap>*:not(#settingsScreen){display:none}
 body:not(.show-settings) #settingsScreen{display:none}
@@ -234,7 +238,7 @@ body:not(.show-pending) #pendingScreen{display:none}
 #dailyReportPreview th,#dailyReportPreview td{border:1px solid var(--line);padding:6px 8px;text-align:right}
 #dailyReportPreview td:last-child,#dailyReportPreview th:last-child{text-align:left}
 #dailyReportPreview tr.total td{font-weight:900;background:var(--soft)}
-@media print{.screen-nav,#savedScreen,#reportsScreen,#pendingScreen{display:none!important}}
+@media print{.screen-nav,#savedScreen,#diffScreen,#salesScreen,#dailyScreen,#pendingScreen,#settingsScreen{display:none!important}}
 @media print{
   body.print-daily .hero,body.print-daily .screen-nav,body.print-daily .sheet-tabs,body.print-daily main,body.print-daily footer,body.print-daily .toast{display:none!important}
   body.print-daily #dailyPrint{display:block!important;color:#000;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:12px;line-height:1.65}
@@ -304,7 +308,9 @@ body:not(.show-pending) #pendingScreen{display:none}
 <nav class="screen-nav" aria-label="شاشات التطبيق">
   <button type="button" class="screen-btn active" id="dayScreenBtn" aria-pressed="true">حركة اليوم</button>
   <button type="button" class="screen-btn" id="savedScreenBtn" aria-pressed="false">الأيام المحفوظة (<span id="savedCount">0</span>)</button>
-  <button type="button" class="screen-btn" id="reportsScreenBtn" aria-pressed="false">التقارير</button>
+  <button type="button" class="screen-btn" id="diffScreenBtn" aria-pressed="false">العجز والزيادة</button>
+  <button type="button" class="screen-btn" id="salesScreenBtn" aria-pressed="false">تقرير المبيعات</button>
+  <button type="button" class="screen-btn" id="dailyScreenBtn" aria-pressed="false">طباعة التقرير</button>
   <button type="button" class="screen-btn" id="pendingScreenBtn" aria-pressed="false">الأموال المعلقة</button>
   <button type="button" class="screen-btn" id="settingsScreenBtn" aria-pressed="false">الكاشير والنقاط</button>
 </nav>
@@ -328,7 +334,9 @@ body:not(.show-pending) #pendingScreen{display:none}
       </div>
     </div>
     <div class="actions">
-      <button class="btn primary" id="saveBtn" type="button">حفظ اليوم</button>
+      <button class="btn primary" id="saveBtn" type="button">💾 حفظ</button>
+      <button class="btn gold" id="approveBtn" type="button" data-keep="1">✔ اعتماد اليوم</button>
+      <span class="pill zero" id="approveState">غير معتمد</span>
       <button class="btn navy" id="newDayBtn" type="button">يوم جديد</button>
       <button class="btn ghost" id="csvBtn" type="button">تنزيل CSV لليوم</button>
       <button class="btn ghost" id="printBtn" type="button">عرض الطباعة</button>
@@ -380,8 +388,8 @@ body:not(.show-pending) #pendingScreen{display:none}
   </section>
 
   <!-- Reports -->
-  <section class="card" id="reportsScreen" aria-label="التقارير">
-    <h2><span class="dot"></span>التقارير</h2>
+  <section class="card" id="diffScreen" aria-label="العجز والزيادة">
+    <h2><span class="dot"></span>العجز والزيادة</h2>
     <div class="month-picker">
       <label for="reportMonthInput" style="font-weight:700">الشهر:</label>
       <input type="month" id="reportMonthInput" value="2026-12">
@@ -393,13 +401,17 @@ body:not(.show-pending) #pendingScreen{display:none}
     </div>
     <div id="diffReportWrap" style="overflow-x:auto"></div>
     <div class="month-grid" id="diffReportTotals"></div>
-    <h2 style="margin-top:26px"><span class="dot"></span>تقرير المبيعات اليومي والشهري</h2>
+  </section>
+  <section class="card" id="salesScreen" aria-label="تقرير المبيعات">
+    <h2><span class="dot"></span>تقرير المبيعات</h2>
     <div class="month-grid" id="salesReportStats"></div>
     <textarea id="salesReportText" readonly aria-label="نص تقرير المبيعات القابل للنسخ"></textarea>
     <div class="actions">
       <button class="btn primary" id="copySalesReportBtn" type="button">نسخ تقرير المبيعات</button>
     </div>
-    <h2 style="margin-top:26px"><span class="dot"></span>التقرير اليومي — إجمالي وتفصيلي</h2>
+  </section>
+  <section class="card" id="dailyScreen" aria-label="طباعة التقرير اليومي">
+    <h2><span class="dot"></span>طباعة التقرير اليومي</h2>
     <div class="pending-tools">
       <div class="field"><label for="dailyReportDate">يوم التقرير</label><input type="date" id="dailyReportDate"></div>
       <button class="btn navy" id="printSummaryBtn" type="button">🖨 طباعة ملخص</button>
@@ -505,7 +517,7 @@ function blankDay(date, opening){
   POS_IDS.forEach(function(id){ pos[id] = {sales:"", returns:"", balances:["","","",""], cashier:defaultCashiers[id]||"", actualCash:""}; });
   var sections = {};
   SECTIONS.forEach(function(s){ sections[s.key] = blankRows(); });
-  return {date:date, opening:(opening==null?"":opening), actual:"", pos:pos, sections:sections, pending:[], settings:clone(settings)};
+  return {date:date, opening:(opening==null?"":opening), actual:"", pos:pos, sections:sections, pending:[], settings:clone(settings), approved:false};
 }
 /* Public version: no company data embedded; days are entered/saved on this device only */
 var SEED_DAYS = {};
@@ -560,6 +572,7 @@ function sanitizeDay(dt, d){
       cashier:String(p.cashier || "").slice(0,80), actualCash:numOrBlank(p.actualCash)};
   });
   if (d.settings) out.settings = d.settings;
+  out.approved = !!d.approved;
   out.pending = (Array.isArray(d.pending) ? d.pending : []).slice(0,200).map(function(r){
     var kind = (r && (r.kind === "cash" || r.kind === "balance")) ? r.kind : "pending";
     return {name:String((r && r.name) || "").slice(0,120), amount:numOrBlank(r && r.amount), kind:kind};
@@ -627,6 +640,11 @@ function calc(day){
 }
 
 /* ================= Rendering ================= */
+function saveDraft(msg){
+  if (!current.date){ toast("اختر التاريخ أولًا"); return; }
+  saved[current.date] = clone(current); persist(); dbUpsertDay(current.date);
+  if (msg !== "") toast(msg || "تم الحفظ ✓");
+}
 function cashierOptions(selected){
   var names = settings.cashiers.slice();
   if (selected && names.indexOf(selected) < 0) names.push(selected);
@@ -661,7 +679,8 @@ function renderPOS(){
       + '</div>'
       + '<div class="cashier-net"><span>صافي النقدية كاشير '+id+'</span><span class="v num" id="cashierNet'+id+'">0</span></div>'
       + '<div class="pos-diff" id="posDiff'+id+'"><span>العجز / الزيادة</span><span class="num" id="posDiffVal'+id+'">—</span></div>'
-      + '<button type="button" class="btn navy thermal-btn" data-thermal="'+id+'">🖨 طباعة تسوية حرارية لنقطة '+id+'</button>'
+      + '<button type="button" class="btn primary thermal-btn" data-savepos="'+id+'">💾 حفظ نقطة '+id+'</button>'
+      + '<button type="button" class="btn navy thermal-btn" data-thermal="'+id+'" data-keep="1">🖨 طباعة تسوية حرارية لنقطة '+id+'</button>'
       + '</div>';
   });
   $("posGrid").innerHTML = html;
@@ -678,6 +697,9 @@ function renderPOS(){
   $("posGrid").querySelectorAll("[data-thermal]").forEach(function(btn){
     btn.addEventListener("click", function(){ printThermal(btn.getAttribute("data-thermal")); });
   });
+  $("posGrid").querySelectorAll("[data-savepos]").forEach(function(btn){
+    btn.addEventListener("click", function(){ saveDraft("تم حفظ نقطة " + btn.getAttribute("data-savepos") + " ✓"); });
+  });
 }
 
 function sectionCard(s){
@@ -692,6 +714,7 @@ function sectionCard(s){
     });
     html += '</div>'
       + '<button type="button" class="add" data-add="'+s.key+'">+ إضافة سطر</button>'
+      + '<button type="button" class="btn primary thermal-btn" data-savesec="'+s.key+'">💾 حفظ '+s.title+'</button>'
       + '<div class="sec-total"><span>الإجمالي</span><span class="v num" id="total-'+s.key+'">0</span></div>'
       + '</div>';
   return html;
@@ -716,6 +739,9 @@ function renderSections(){
       var rows = $("rows-"+btn.getAttribute("data-add")).querySelectorAll("input[type=text]");
       if (rows.length) rows[rows.length-1].focus();
     });
+  });
+  root.querySelectorAll("[data-savesec]").forEach(function(btn){
+    btn.addEventListener("click", function(){ saveDraft("تم الحفظ ✓"); });
   });
   root.querySelectorAll("[data-del]").forEach(function(btn){
     btn.addEventListener("click", function(){
@@ -806,34 +832,45 @@ function update(){
   renderReports();
   renderPending();
   renderDailyReport();
+  applyLock();
+}
+function applyLock(){
+  var locked = !!current.approved;
+  var st = $("approveState"), ab = $("approveBtn");
+  if (st){ st.textContent = locked ? "معتمد ✔" : "غير معتمد"; st.className = "pill " + (locked ? "ok" : "zero"); }
+  if (ab) ab.textContent = locked ? "إلغاء الاعتماد للتعديل" : "✔ اعتماد اليوم";
+  document.querySelectorAll("main.wrap input, main.wrap select, main.wrap button").forEach(function(el){
+    if (el.hasAttribute("data-keep")) return;
+    if (el.closest("#savedScreen,#diffScreen,#salesScreen,#dailyScreen,#pendingScreen,#settingsScreen")) return;
+    el.disabled = locked;
+  });
 }
 
 
 function showScreen(name){
-  var savedView = name === "saved", reportsView = name === "reports", pendingView = name === "pending", settingsView = name === "settings";
-  document.body.classList.toggle("show-saved", savedView);
-  document.body.classList.toggle("show-reports", reportsView);
-  document.body.classList.toggle("show-pending", pendingView);
-  document.body.classList.toggle("show-settings", settingsView);
-  $("dayScreenBtn").classList.toggle("active", !savedView && !reportsView && !pendingView && !settingsView);
-  $("savedScreenBtn").classList.toggle("active", savedView);
-  $("reportsScreenBtn").classList.toggle("active", reportsView);
-  $("pendingScreenBtn").classList.toggle("active", pendingView);
-  $("settingsScreenBtn").classList.toggle("active", settingsView);
-  $("dayScreenBtn").setAttribute("aria-pressed", String(!savedView && !reportsView && !pendingView && !settingsView));
-  $("savedScreenBtn").setAttribute("aria-pressed", String(savedView));
-  $("reportsScreenBtn").setAttribute("aria-pressed", String(reportsView));
-  $("pendingScreenBtn").setAttribute("aria-pressed", String(pendingView));
-  $("settingsScreenBtn").setAttribute("aria-pressed", String(settingsView));
-  if (savedView) renderDays();
-  if (reportsView){ renderReports(); renderDailyReport(); }
-  if (pendingView){ $("pendingDate").value = current.date; renderPending(); }
-  if (settingsView) renderSettings();
+  var views = {saved:"savedScreenBtn", diff:"diffScreenBtn", sales:"salesScreenBtn",
+    daily:"dailyScreenBtn", pending:"pendingScreenBtn", settings:"settingsScreenBtn"};
+  ["saved","diff","sales","daily","pending","settings"].forEach(function(v){
+    document.body.classList.toggle("show-" + v, name === v);
+  });
+  $("dayScreenBtn").classList.toggle("active", name === "day");
+  $("dayScreenBtn").setAttribute("aria-pressed", String(name === "day"));
+  Object.keys(views).forEach(function(v){
+    $(views[v]).classList.toggle("active", name === v);
+    $(views[v]).setAttribute("aria-pressed", String(name === v));
+  });
+  if (name === "saved") renderDays();
+  if (name === "diff" || name === "sales") renderReports();
+  if (name === "daily") renderDailyReport();
+  if (name === "pending"){ $("pendingDate").value = current.date; renderPending(); }
+  if (name === "settings") renderSettings();
   window.scrollTo({top:0, behavior:"smooth"});
 }
 $("dayScreenBtn").addEventListener("click", function(){ showScreen("day"); });
 $("savedScreenBtn").addEventListener("click", function(){ showScreen("saved"); });
-$("reportsScreenBtn").addEventListener("click", function(){ showScreen("reports"); });
+$("diffScreenBtn").addEventListener("click", function(){ showScreen("diff"); });
+$("salesScreenBtn").addEventListener("click", function(){ showScreen("sales"); });
+$("dailyScreenBtn").addEventListener("click", function(){ showScreen("daily"); });
 $("pendingScreenBtn").addEventListener("click", function(){ showScreen("pending"); });
 $("settingsScreenBtn").addEventListener("click", function(){ showScreen("settings"); });
 
@@ -1366,12 +1403,11 @@ $("dateInput").addEventListener("change", function(){
   syncHeaderInputs(); renderPOS(); renderSections(); update();
   toast("يوم جديد — الرصيد الافتتاحي من آخر رصيد فعلي");
 });
-$("saveBtn").addEventListener("click", function(){
-  if (!current.date){ toast("اختر التاريخ أولًا"); return; }
-  saved[current.date] = clone(current); persist(); dbUpsertDay(current.date);
-  if ($("monthInput").value !== current.date.slice(0,7)) $("monthInput").value = current.date.slice(0,7);
+$("saveBtn").addEventListener("click", function(){ saveDraft("تم حفظ اليوم ✓"); update(); });
+$("approveBtn").addEventListener("click", function(){
+  current.approved = !current.approved;
+  saveDraft(current.approved ? "تم اعتماد اليوم ✔" : "تم إلغاء الاعتماد — تقدر تعدّل");
   update();
-  toast("تم حفظ يوم " + current.date.split("-").reverse().join("/"));
 });
 $("newDayBtn").addEventListener("click", function(){
   saved[current.date] = clone(current); persist(); dbUpsertDay(current.date); /* keep today before moving on */
@@ -1628,6 +1664,14 @@ $("logoutBtn").addEventListener("click", function(){ signOut(""); });
   if (sbSession) enterApp().catch(function(e){ signOut(e.message); });
 })();
 
+var _autosaveTimer = null;
+document.addEventListener("input", function(e){
+  if (current.approved) return;
+  if (!e.target.closest || !e.target.closest("main.wrap")) return;
+  if (e.target.closest("#savedScreen,#diffScreen,#salesScreen,#dailyScreen,#pendingScreen,#settingsScreen")) return;
+  clearTimeout(_autosaveTimer);
+  _autosaveTimer = setTimeout(function(){ if (!current.approved) saveDraft(""); }, 2500);
+});
 /* ================= Init ================= */
 $("monthInput").value = current.date.slice(0,7);
 $("reportMonthInput").value = current.date.slice(0,7);
