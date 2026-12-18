@@ -216,6 +216,10 @@ body.show-pending main.wrap>*:not(#pendingScreen){display:none}
 body:not(.show-pending) #pendingScreen{display:none}
 .pending-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:12px 0}
 .pending-tools .field{min-width:180px;flex:1}
+.pend-row{display:grid;grid-template-columns:1fr 150px auto;gap:8px;align-items:center;margin-bottom:8px}
+.pend-row input{width:100%}
+.pend-row.balance input{font-weight:900;background:var(--amberbg)}
+@media(max-width:560px){.pend-row{grid-template-columns:1fr 110px auto}}
 #dailyReportPreview{border:1.5px solid var(--line);border-radius:14px;padding:16px;background:var(--card);overflow-x:auto}
 #dailyPrint{display:none}
 #dailyReportPreview h1{text-align:center;font-size:1.3rem;margin:0 0 2px}
@@ -417,18 +421,20 @@ body:not(.show-pending) #pendingScreen{display:none}
     <div id="dailyReportPreview" aria-label="معاينة التقرير اليومي"></div>
   </section>
 
-  <!-- Pending customer money -->
-  <section class="card" id="pendingScreen" aria-label="الأموال المعلقة عند العملاء">
-    <h2><span class="dot"></span>الأموال المعلقة عند العملاء</h2>
-    <p class="hint">المعلقة لكل عميل = مبيعاته الآجل − سندات القبض المسجلة باسمه، من أول يوم محفوظ حتى التاريخ المختار. لا يُخصم عميل من عميل، والأرصدة الدائنة (سداد زائد) تظهر منفصلة. لا تشمل أي رصيد معلّق قبل أول يوم محفوظ.</p>
+  <!-- Pending money: the circled Excel list under the day sheet (composition of actual treasury) -->
+  <section class="card" id="pendingScreen" aria-label="الأموال المعلقة">
+    <h2><span class="dot"></span>الأموال المعلقة</h2>
+    <p class="hint">القائمة المحددة في الإكسيل أسفل ورقة اليوم: بنود معلّقة بأسمائها ومبالغها، ثم رصيد نقطة الصندوق، ثم الرصيد — ومجموعها هو الموجود فعلًا بالخزينة. عدّل الاسم أو المبلغ أو احذف أو أضف سطرًا؛ التعديل يتحفظ مع اليوم في قاعدة البيانات. اليوم الجديد يرث قائمة اليوم السابق مثل الإكسيل.</p>
     <div class="pending-tools">
-      <div class="field"><label for="pendingUntil">حتى تاريخ</label><input type="date" id="pendingUntil"></div>
-      <div class="field"><label for="pendingSearch">بحث باسم العميل</label><input type="search" id="pendingSearch" placeholder="اكتب اسم العميل"></div>
+      <div class="field"><label for="pendingDate">يوم القائمة</label><input type="date" id="pendingDate"></div>
+      <div class="field"><label for="pendingSearch">بحث بالاسم</label><input type="search" id="pendingSearch" placeholder="اكتب الاسم"></div>
     </div>
     <div class="month-grid" id="pendingTotals"></div>
-    <div id="pendingWrap" style="overflow-x:auto;margin-top:14px"></div>
-    <h2 style="margin-top:24px"><span class="dot"></span>حركات الآجل والسداد تفصيليًا</h2>
-    <div id="pendingMovesWrap" style="overflow-x:auto"></div>
+    <div id="pendingWrap" style="margin-top:14px"></div>
+    <div class="actions">
+      <button class="btn navy" id="pendingAddBtn" type="button">+ إضافة بند معلّق</button>
+      <button class="btn primary" id="pendingSaveBtn" type="button">حفظ القائمة</button>
+    </div>
   </section>
 
 </main>
@@ -476,7 +482,7 @@ function blankDay(date, opening){
   POS_IDS.forEach(function(id){ pos[id] = {sales:"", returns:"", balances:["","","",""], cashier:defaultCashiers[id]||"", actualCash:""}; });
   var sections = {};
   SECTIONS.forEach(function(s){ sections[s.key] = blankRows(); });
-  return {date:date, opening:(opening==null?"":opening), actual:"", pos:pos, sections:sections};
+  return {date:date, opening:(opening==null?"":opening), actual:"", pos:pos, sections:sections, pending:[]};
 }
 /* Public version: no company data embedded; days are entered/saved on this device only */
 var SEED_DAYS = {};
@@ -522,6 +528,10 @@ function sanitizeDay(dt, d){
       return {name:String((r && r.name) || "").slice(0,120), amount:numOrBlank(r && r.amount)};
     });
     if (!out.sections[sec.key].length) out.sections[sec.key] = blankRows();
+  });
+  out.pending = (Array.isArray(d.pending) ? d.pending : []).slice(0,200).map(function(r){
+    var kind = (r && (r.kind === "cash" || r.kind === "balance")) ? r.kind : "pending";
+    return {name:String((r && r.name) || "").slice(0,120), amount:numOrBlank(r && r.amount), kind:kind};
   });
   return out;
 }
@@ -786,7 +796,7 @@ function showScreen(name){
   $("pendingScreenBtn").setAttribute("aria-pressed", String(pendingView));
   if (savedView) renderDays();
   if (reportsView){ renderReports(); renderDailyReport(); }
-  if (pendingView) renderPending();
+  if (pendingView){ $("pendingDate").value = current.date; renderPending(); }
   window.scrollTo({top:0, behavior:"smooth"});
 }
 $("dayScreenBtn").addEventListener("click", function(){ showScreen("day"); });
@@ -893,94 +903,108 @@ $("copySalesReportBtn").addEventListener("click", function(){
   else { t.select(); document.execCommand("copy"); done(); }
 });
 
-/* ================= Pending customer money (credit outstanding) ================= */
+/* ================= Pending money: circled Excel list per day ================= */
 function custKey(name){
   return String(name||"").replace(/[ً-ٰٟـ]/g,"").replace(/\s+/g," ").trim().toLowerCase();
 }
 function allDaysMap(){
   var map = {};
   Object.keys(saved).forEach(function(dt){ map[dt] = saved[dt]; });
-  if (current.date) map[current.date] = current; /* current edits override saved copy */
+  if (current.date) map[current.date] = current;
   return map;
 }
-function pendingData(until){
-  var map = allDaysMap(), customers = {}, moves = [], unmatchedReceipts = 0;
-  Object.keys(map).sort().forEach(function(dt){
-    if (until && dt > until) return;
-    var day = map[dt];
-    (day.sections.credit||[]).forEach(function(r){
-      var amt = n(r.amount), key = custKey(r.name);
-      if (!key || !amt) return;
-      if (!customers[key]) customers[key] = {name:String(r.name).trim(), credit:0, receipts:0,
-        lastCredit:"", lastReceipt:"", firstCredit:dt};
-      customers[key].credit += amt;
-      if (dt > customers[key].lastCredit) customers[key].lastCredit = dt;
-      moves.push({date:dt, key:key, name:customers[key].name, type:"مبيعات آجل", amount:amt});
-    });
-    (day.sections.receipts||[]).forEach(function(r){
-      var amt = n(r.amount), key = custKey(r.name);
-      if (!key || !amt) return;
-      if (!customers[key]){ unmatchedReceipts += amt;
-        moves.push({date:dt, key:key, name:String(r.name).trim(), type:"سند قبض (غير مرتبط بآجل)", amount:amt});
-        return; }
-      customers[key].receipts += amt;
-      if (dt > customers[key].lastReceipt) customers[key].lastReceipt = dt;
-      moves.push({date:dt, key:key, name:customers[key].name, type:"سند قبض / سداد", amount:amt});
-    });
-  });
-  var list = Object.keys(customers).map(function(k){
-    var c = customers[k]; c.key = k; c.balance = c.credit - c.receipts;
-    c.pending = c.balance > 0.005 ? c.balance : 0;
-    c.overpaid = c.balance < -0.005 ? -c.balance : 0;
-    return c;
-  }).sort(function(a,b){ return b.pending - a.pending || b.credit - a.credit; });
-  return {list:list, moves:moves, unmatchedReceipts:unmatchedReceipts};
-}
 function dateLabel(dt){ var p=String(dt||"").split("-"); return p.length===3 ? p[2]+"/"+p[1]+"/"+p[0] : (dt||"—"); }
+function pendingTotalsOf(day){
+  var t = {pending:0, cash:0, balance:0, total:0, count:0};
+  (day.pending||[]).forEach(function(r){
+    var amt = n(r.amount);
+    if (r.kind === "cash") t.cash += amt;
+    else if (r.kind === "balance") t.balance += amt;
+    else { t.pending += amt; if (r.name || amt) t.count++; }
+    t.total += amt;
+  });
+  return t;
+}
+function pendingDay(){
+  var dt = $("pendingDate").value || current.date;
+  if (dt === current.date) return current;
+  if (!saved[dt]) saved[dt] = sanitizeDay(dt, blankDay(dt, previousActual(dt)));
+  if (!saved[dt].pending) saved[dt].pending = [];
+  return saved[dt];
+}
 function renderPending(){
   if (!$("pendingWrap")) return;
-  if (!$("pendingUntil").value) $("pendingUntil").value = current.date;
-  var until = $("pendingUntil").value, q = custKey($("pendingSearch").value);
-  var data = pendingData(until);
-  var shown = data.list.filter(function(c){ return !q || custKey(c.name).indexOf(q) >= 0; });
-  var totPending = 0, totCredit = 0, totReceipts = 0, totOverpaid = 0, owing = 0;
-  data.list.forEach(function(c){ totPending += c.pending; totCredit += c.credit;
-    totReceipts += c.receipts; totOverpaid += c.overpaid; if (c.pending > 0) owing++; });
+  if (!$("pendingDate").value) $("pendingDate").value = current.date;
+  var day = pendingDay(), q = custKey($("pendingSearch").value);
+  var t = pendingTotalsOf(day);
+  var actual = n(day.actual), diff = t.total - actual;
   $("pendingTotals").innerHTML =
-    [["إجمالي الأموال المعلقة", totPending], ["إجمالي المبيعات الآجل", totCredit],
-     ["إجمالي السداد (سندات قبض العملاء)", totReceipts],
-     ["أرصدة دائنة / سداد زائد (منفصلة)", totOverpaid],
-     ["سندات قبض غير مرتبطة بعميل آجل", data.unmatchedReceipts],
-     ["عملاء عليهم معلّقة", owing, false]].map(function(s){
-      return '<div class="mstat"><div class="k">'+s[0]+'</div><div class="v num">'+(s[2]===false?s[1]:fmt(s[1]))+'</div></div>';
+    [["إجمالي البنود المعلقة ("+t.count+" بند)", t.pending],
+     ["رصيد نقطة الصندوق", t.cash],
+     ["الرصيد", t.balance],
+     ["الإجمالي (الموجود فعلًا بالخزينة)", t.total],
+     ["الرصيد الفعلي المسجل لليوم", actual],
+     ["الفرق عن الفعلي المسجل", diff]].map(function(x){
+      return '<div class="mstat"><div class="k">'+x[0]+'</div><div class="v num">'+fmt(x[1])+'</div></div>';
     }).join("");
-  if (!shown.length){
-    $("pendingWrap").innerHTML = '<div class="empty">لا توجد مبيعات آجل مسجلة حتى هذا التاريخ.</div>';
-  } else {
-    var html = '<table class="days-table"><thead><tr><th>العميل</th><th>إجمالي الآجل</th>'
-      + '<th>إجمالي السداد</th><th>المعلّقة الآن</th><th class="hide-m">آخر آجل</th><th class="hide-m">آخر سداد</th></tr></thead><tbody>';
-    shown.forEach(function(c){
-      html += '<tr><td><strong>'+escapeAttr(c.name)+'</strong></td>'
-        + '<td class="amt num">'+fmt(c.credit)+'</td><td class="amt num">'+fmt(c.receipts)+'</td>'
-        + '<td>'+(c.pending>0 ? '<span class="pill bad">'+fmt(c.pending)+' ر.س</span>'
-          : c.overpaid>0 ? '<span class="pill ok">دائن '+fmt(c.overpaid)+' ر.س</span>'
-          : '<span class="pill zero">مسدد بالكامل ✓</span>')+'</td>'
-        + '<td class="hide-m">'+dateLabel(c.lastCredit)+'</td><td class="hide-m">'+(c.lastReceipt?dateLabel(c.lastReceipt):"—")+'</td></tr>';
-    });
-    html += '</tbody></table>';
-    $("pendingWrap").innerHTML = html;
+  if (!(day.pending||[]).length){
+    $("pendingWrap").innerHTML = '<div class="empty">لا توجد قائمة معلّقة لهذا اليوم بعد — أضف بندًا أو استورد نسخة الأيام.</div>';
+    return;
   }
-  var moves = data.moves.filter(function(m){ return !q || custKey(m.name).indexOf(q) >= 0; });
-  if (!moves.length){ $("pendingMovesWrap").innerHTML = '<div class="empty">لا توجد حركات.</div>'; return; }
-  var mh = '<table class="days-table"><thead><tr><th>التاريخ</th><th>العميل</th><th>الحركة</th><th>المبلغ</th></tr></thead><tbody>';
-  moves.slice().reverse().forEach(function(m){
-    mh += '<tr><td>'+dateLabel(m.date)+'</td><td>'+escapeAttr(m.name)+'</td><td>'+m.type+'</td>'
-      + '<td class="amt num">'+fmt(m.amount)+'</td></tr>';
+  var html = "";
+  day.pending.forEach(function(r, idx){
+    if (q && custKey(r.name).indexOf(q) < 0) return;
+    html += '<div class="pend-row'+(r.kind!=="pending"?" balance":"")+'">'
+      + '<input type="text" placeholder="البيان" aria-label="بيان البند المعلّق" data-pend="'+idx+'" data-pf="name" value="'+escapeAttr(r.name)+'">'
+      + '<input type="number" step="0.01" inputmode="decimal" class="num" style="text-align:left" placeholder="المبلغ" aria-label="مبلغ البند المعلّق" data-pend="'+idx+'" data-pf="amount" value="'+escapeAttr(r.amount)+'">'
+      + '<button type="button" class="mini-btn danger" data-penddel="'+idx+'" aria-label="حذف البند">✕</button></div>';
   });
-  $("pendingMovesWrap").innerHTML = mh + '</tbody></table>';
+  $("pendingWrap").innerHTML = html || '<div class="empty">لا نتائج للبحث.</div>';
+  $("pendingWrap").querySelectorAll("[data-pend]").forEach(function(inp){
+    inp.addEventListener("input", function(){
+      var d = pendingDay(), i = +inp.getAttribute("data-pend");
+      if (!d.pending[i]) return;
+      d.pending[i][inp.getAttribute("data-pf")] = inp.value;
+      var tt = pendingTotalsOf(d), act = n(d.actual);
+      $("pendingTotals").innerHTML =
+        [["إجمالي البنود المعلقة ("+tt.count+" بند)", tt.pending],["رصيد نقطة الصندوق", tt.cash],
+         ["الرصيد", tt.balance],["الإجمالي (الموجود فعلًا بالخزينة)", tt.total],
+         ["الرصيد الفعلي المسجل لليوم", act],["الفرق عن الفعلي المسجل", tt.total-act]].map(function(x){
+          return '<div class="mstat"><div class="k">'+x[0]+'</div><div class="v num">'+fmt(x[1])+'</div></div>';
+        }).join("");
+    });
+  });
+  $("pendingWrap").querySelectorAll("[data-penddel]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var d = pendingDay();
+      d.pending.splice(+btn.getAttribute("data-penddel"), 1);
+      renderPending();
+    });
+  });
 }
-$("pendingUntil").addEventListener("change", renderPending);
+function savePending(){
+  var day = pendingDay(), dt = day.date;
+  day.pending = (day.pending||[]).filter(function(r){ return String(r.name||"").trim() || n(r.amount); })
+    .map(function(r){ return {name:String(r.name||"").trim(), amount:numOrBlank(r.amount), kind:r.kind||"pending"}; });
+  saved[dt] = clone(day); persist(); dbUpsertDay(dt);
+  if (dt === current.date) current = clone(day);
+  renderPending(); update();
+  toast("تم حفظ قائمة الأموال المعلقة ليوم " + dateLabel(dt) + " ✓");
+}
+$("pendingDate").addEventListener("change", renderPending);
 $("pendingSearch").addEventListener("input", renderPending);
+$("pendingAddBtn").addEventListener("click", function(){
+  var day = pendingDay();
+  var pos = day.pending.length;
+  for (var i = 0; i < day.pending.length; i++)
+    if (day.pending[i].kind !== "pending"){ pos = i; break; }
+  day.pending.splice(pos, 0, {name:"", amount:"", kind:"pending"});
+  $("pendingSearch").value = "";
+  renderPending();
+  var inputs = $("pendingWrap").querySelectorAll('input[data-pf="name"]');
+  if (inputs[pos]) inputs[pos].focus();
+});
+$("pendingSaveBtn").addEventListener("click", savePending);
 
 /* ================= Daily report: total + detailed, print / PDF ================= */
 function dailyReportHTML(dt){
@@ -1025,12 +1049,12 @@ function dailyReportHTML(dt){
     rows.push(["إجمالي " + s.title, c.sections[s.key], 1]);
     html += table(s.title, rows);
   });
-  var pend = pendingData(dt), totPend = 0;
-  pend.list.forEach(function(x){ totPend += x.pending; });
-  html += table("الأموال المعلقة عند العملاء حتى هذا اليوم",
-    pend.list.filter(function(x){ return x.pending>0 || x.overpaid>0; }).map(function(x){
-      return [escapeAttr(x.name), x.pending>0 ? x.pending : "دائن " + fmt(x.overpaid)];
-    }).concat([["إجمالي المعلقة", totPend, 1]]));
+  var pt = pendingTotalsOf(day);
+  html += table("الأموال المعلقة — قائمة الإكسيل لهذا اليوم",
+    (day.pending||[]).filter(function(r){ return r.name || n(r.amount); })
+      .map(function(r){ return [escapeAttr(r.name||"—"), n(r.amount)]; })
+      .concat([["إجمالي البنود المعلقة", pt.pending, 1],
+               ["الإجمالي مع رصيد النقطة والرصيد (الموجود فعلًا بالخزينة)", pt.total, 1]]));
   return html;
 }
 function renderDailyReport(){
@@ -1124,7 +1148,7 @@ function renderTabs(){
       if (dt===current.date) return;
       if (current.date){ saved[current.date]=clone(current); persist(); dbUpsertDay(current.date); } /* keep edits like Excel */
       if (saved[dt]) loadDay(dt);
-      else { current=blankDay(dt, previousActual(dt)); syncHeaderInputs(); renderPOS(); renderSections(); update(); }
+      else { current=blankDay(dt, previousActual(dt)); current.pending=previousPending(dt); syncHeaderInputs(); renderPOS(); renderSections(); update(); }
     });
   });
   var act=$("sheetTabs").querySelector(".sheet-tab.active");
@@ -1213,6 +1237,10 @@ function loadDay(date){
   toast("تم فتح يوم " + date.split("-").reverse().join("/"));
   window.scrollTo({top:0, behavior:"smooth"});
 }
+function previousPending(beforeDate){
+  var dates = Object.keys(saved).filter(function(dt){ return dt < beforeDate && (saved[dt].pending||[]).length; }).sort();
+  return dates.length ? clone(saved[dates[dates.length-1]].pending) : [];
+}
 function previousActual(beforeDate){
   var dates = Object.keys(saved).filter(function(dt){ return dt < beforeDate; }).sort();
   return dates.length ? saved[dates[dates.length-1]].actual : "";
@@ -1224,7 +1252,7 @@ $("dateInput").addEventListener("change", function(){
   var dt = this.value;
   if (!dt) return;
   if (saved[dt]){ loadDay(dt); return; }
-  current = blankDay(dt, previousActual(dt));
+  current = blankDay(dt, previousActual(dt)); current.pending = previousPending(dt);
   syncHeaderInputs(); renderPOS(); renderSections(); update();
   toast("يوم جديد — الرصيد الافتتاحي من آخر رصيد فعلي");
 });
@@ -1241,7 +1269,7 @@ $("newDayBtn").addEventListener("click", function(){
   d.setDate(d.getDate() + 1);
   var iso = d.toISOString().slice(0,10);
   if (saved[iso]){ loadDay(iso); return; }
-  current = blankDay(iso, current.actual);         /* previous actual = opening */
+  var _pend = clone(current.pending || []); current = blankDay(iso, current.actual); current.pending = _pend; /* inherit pending list like Excel */
   syncHeaderInputs(); renderPOS(); renderSections(); update();
   toast("يوم جديد برصيد افتتاحي = فعلي اليوم السابق");
   window.scrollTo({top:0, behavior:"smooth"});
