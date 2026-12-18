@@ -326,6 +326,14 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
  .card{border-radius:16px}
  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
 }
+
+.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
+.subtabs button{border:1.5px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer}
+.subtabs button.active{background:var(--gold);color:#231a00;border-color:var(--gold)}
+#themeBtn{width:42px;height:42px;padding:0!important;font-size:1.15rem;display:inline-flex;align-items:center;justify-content:center}
+.hero-inner{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#userBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+@media(max-width:760px){.hero h1{font-size:1rem}#userWho{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 </style>
 </head>
 <body class="locked">
@@ -345,7 +353,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 </div>
 
 <header class="hero">
-  <button type="button" id="themeBtn" aria-label="تبديل الوضع النهاري والليلي">☀️ وضع نهاري</button>
+  <button type="button" id="themeBtn" aria-label="تبديل الوضع النهاري والليلي">☀️</button>
   <div class="hero-inner">
     <h1 id="heroTitle">حركة الخزينة فرع المدينة</h1>
     <div id="userBar"><select id="companySel" aria-label="الشركة"></select><select id="branchSel" aria-label="الفرع"></select><span id="userWho"></span><span id="syncNote"></span><button class="btn ghost" type="button" id="logoutBtn">تسجيل الخروج</button></div>
@@ -355,12 +363,12 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 <nav class="screen-nav" aria-label="شاشات التطبيق">
   <button type="button" class="screen-btn active" id="dayScreenBtn" aria-pressed="true">حركة اليوم</button>
   <button type="button" class="screen-btn" id="savedScreenBtn" aria-pressed="false">الأيام المحفوظة (<span id="savedCount">0</span>)</button>
-  <button type="button" class="screen-btn" id="diffScreenBtn" aria-pressed="false">العجز والزيادة</button>
-  <button type="button" class="screen-btn" id="salesScreenBtn" aria-pressed="false">تقرير المبيعات</button>
-  <button type="button" class="screen-btn" id="dailyScreenBtn" aria-pressed="false">طباعة التقرير</button>
+  <button type="button" class="screen-btn" id="reportsBtn" aria-pressed="false">📊 التقارير</button><button type="button" class="screen-btn" id="diffScreenBtn" aria-pressed="false" style="display:none">العجز والزيادة</button>
+  <button type="button" class="screen-btn" id="salesScreenBtn" aria-pressed="false" style="display:none">تقرير المبيعات</button>
+  <button type="button" class="screen-btn" id="dailyScreenBtn" aria-pressed="false" style="display:none">طباعة التقرير</button>
   <button type="button" class="screen-btn" id="pendingScreenBtn" aria-pressed="false">الأموال المعلقة</button>
-  <button type="button" class="screen-btn" id="settingsScreenBtn" aria-pressed="false">الكاشير والنقاط</button>
-  <button type="button" class="screen-btn" id="adminScreenBtn" aria-pressed="false">الشركات والفروع</button>
+  <button type="button" class="screen-btn" id="settingsScreenBtn" aria-pressed="false">⚙️ الإعدادات</button>
+  <button type="button" class="screen-btn" id="adminScreenBtn" aria-pressed="false" style="display:none">الشركات والفروع</button>
 </nav>
 <nav class="sheet-tabs" id="sheetTabs" aria-label="أيام الشهر — تاب لكل يوم"></nav>
 <main class="wrap">
@@ -437,7 +445,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 
   <!-- Reports -->
   <section class="card" id="diffScreen" aria-label="العجز والزيادة">
-    <h2><span class="dot"></span>العجز والزيادة</h2>
+    <h2><span class="dot"></span>التقارير</h2><div class="subtabs"><button type="button" data-goto="diff">العجز والزيادة</button><button type="button" data-goto="sales">تقرير المبيعات</button><button type="button" data-goto="daily">طباعة التقرير</button></div>
     <div class="month-picker">
       <label for="reportMonthInput" style="font-weight:700">الشهر:</label>
       <input type="month" id="reportMonthInput" value="2026-12">
@@ -451,7 +459,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
     <div class="month-grid" id="diffReportTotals"></div>
   </section>
   <section class="card" id="salesScreen" aria-label="تقرير المبيعات">
-    <h2><span class="dot"></span>تقرير المبيعات</h2>
+    <h2><span class="dot"></span>التقارير</h2><div class="subtabs"><button type="button" data-goto="diff">العجز والزيادة</button><button type="button" data-goto="sales">تقرير المبيعات</button><button type="button" data-goto="daily">طباعة التقرير</button></div>
     <div class="month-grid" id="salesReportStats"></div>
     <textarea id="salesReportText" readonly aria-label="نص تقرير المبيعات القابل للنسخ"></textarea>
     <div class="actions">
@@ -459,7 +467,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
     </div>
   </section>
   <section class="card" id="dailyScreen" aria-label="طباعة التقرير اليومي">
-    <h2><span class="dot"></span>طباعة التقرير اليومي</h2>
+    <h2><span class="dot"></span>التقارير</h2><div class="subtabs"><button type="button" data-goto="diff">العجز والزيادة</button><button type="button" data-goto="sales">تقرير المبيعات</button><button type="button" data-goto="daily">طباعة التقرير</button></div>
     <div class="pending-tools">
       <div class="field"><label for="dailyReportDate">يوم التقرير</label><input type="date" id="dailyReportDate"></div>
       <button class="btn navy" id="printSummaryBtn" type="button">🖨 طباعة ملخص</button>
@@ -484,16 +492,19 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
     </div>
   </section>
 
-  <section class="card" id="settingsScreen" aria-label="الكاشير والنقاط">
-    <h2><span class="dot"></span>الكاشير</h2>
+  <section class="card" id="settingsScreen" aria-label="الإعدادات">
+    <h2><span class="dot"></span>⚙️ الإعدادات</h2><div class="subtabs"><button type="button" data-goto="settings">الكاشير والنقاط</button><button type="button" data-goto="admin">الشركات والفروع</button></div><h2 style="margin-top:18px"><span class="dot"></span>الكاشير</h2>
     <div id="cashierList"></div>
     <div class="actions"><button class="btn navy" id="addCashierBtn" type="button">+ إضافة كاشير</button></div>
     <h2 style="margin-top:24px"><span class="dot"></span>نقاط البيع</h2>
     <div id="pointList"></div>
     <div class="actions"><button class="btn navy" id="addPointBtn" type="button">+ إضافة نقطة</button></div>
+    <h2 style="margin-top:24px"><span class="dot"></span>إعدادات عامة</h2>
+    <div class="set-row"><label>عرض طابعة التسوية الحرارية</label><select id="printerWidth"><option value="80">80 مم</option><option value="58">58 مم</option></select></div>
+    <div class="actions"><button class="btn ghost" id="themeBtn2" type="button">تبديل الوضع النهاري / الليلي</button></div>
   </section>
   <section class="card" id="adminScreen" aria-label="الشركات والفروع">
-    <h2><span class="dot"></span>الشركات والفروع</h2>
+    <h2><span class="dot"></span>⚙️ الإعدادات</h2><div class="subtabs"><button type="button" data-goto="settings">الكاشير والنقاط</button><button type="button" data-goto="admin">الشركات والفروع</button></div><h2 style="margin-top:18px"><span class="dot"></span>الشركات والفروع</h2>
     <div id="adminBody"></div>
   </section>
 </main>
@@ -916,9 +927,16 @@ function showScreen(name){
   if (name === "pending"){ $("pendingDate").value = current.date; renderPending(); }
   if (name === "settings") renderSettings();
   if (name === "admin") renderAdmin();
+  $("reportsBtn").classList.toggle("active", ["diff","sales","daily"].indexOf(name)>=0);
+  if(name==="admin"){ $("settingsScreenBtn").classList.add("active"); }
+  document.querySelectorAll("[data-goto]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-goto")===name); });
   window.scrollTo({top:0, behavior:"smooth"});
 }
 $("dayScreenBtn").addEventListener("click", function(){ showScreen("day"); });
+$("reportsBtn").addEventListener("click", function(){ showScreen("diff"); });
+document.querySelectorAll("[data-goto]").forEach(function(b){ b.addEventListener("click", function(){ showScreen(b.getAttribute("data-goto")); }); });
+(function(){ var pw=$("printerWidth"); if(pw){ pw.value=localStorage.getItem("khazina-printer")||"80"; pw.addEventListener("change",function(){ localStorage.setItem("khazina-printer",pw.value); toast("تم حفظ عرض الطابعة "+pw.value+" مم ✓"); }); }
+ var t2=$("themeBtn2"); if(t2) t2.addEventListener("click",function(){ $("themeBtn").click(); }); })();
 $("savedScreenBtn").addEventListener("click", function(){ showScreen("saved"); });
 $("diffScreenBtn").addEventListener("click", function(){ showScreen("diff"); });
 $("salesScreenBtn").addEventListener("click", function(){ showScreen("sales"); });
@@ -1282,6 +1300,7 @@ window.addEventListener("afterprint", function(){ document.body.classList.remove
 
 /* ================= Thermal settlement print (80mm) ================= */
 function printThermal(id){
+  $("thermalPrint").style.width = ((localStorage.getItem("khazina-printer")||"80")==="58" ? "50mm" : "72mm");
   var c = calc(current), p = c.pos[id], raw = current.pos[id];
   var dp = current.date.split("-");
   var dateLabel = dp.length===3 ? dp[2]+"/"+dp[1]+"/"+dp[0] : current.date;
@@ -1318,7 +1337,7 @@ window.addEventListener("afterprint", function(){ document.body.classList.remove
 var THEME_KEY = "khazina-theme-v1";
 function applyTheme(t){
   document.documentElement.setAttribute("data-theme", t);
-  $("themeBtn").textContent = t === "dark" ? "🌙 وضع ليلي" : "☀️ وضع نهاري";
+  $("themeBtn").textContent = t === "dark" ? "🌙" : "☀️";
   try{ localStorage.setItem(THEME_KEY, t); }catch(e){}
 }
 (function(){
@@ -1435,6 +1454,9 @@ function loadDay(date){
   current = clone(saved[date]);
   syncHeaderInputs(); renderPOS(); renderSections(); update();
   toast("تم فتح يوم " + date.split("-").reverse().join("/"));
+  $("reportsBtn").classList.toggle("active", ["diff","sales","daily"].indexOf(name)>=0);
+  if(name==="admin"){ $("settingsScreenBtn").classList.add("active"); }
+  document.querySelectorAll("[data-goto]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-goto")===name); });
   window.scrollTo({top:0, behavior:"smooth"});
 }
 function previousPending(beforeDate){
@@ -1471,6 +1493,9 @@ $("newDayBtn").addEventListener("click", function(){
   var _pend = clone(current.pending || []); current = blankDay(iso, current.actual); current.pending = _pend; /* inherit pending list like Excel */
   syncHeaderInputs(); renderPOS(); renderSections(); update();
   toast("يوم جديد برصيد افتتاحي = فعلي اليوم السابق");
+  $("reportsBtn").classList.toggle("active", ["diff","sales","daily"].indexOf(name)>=0);
+  if(name==="admin"){ $("settingsScreenBtn").classList.add("active"); }
+  document.querySelectorAll("[data-goto]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-goto")===name); });
   window.scrollTo({top:0, behavior:"smooth"});
 });
 $("monthInput").addEventListener("change", function(){
