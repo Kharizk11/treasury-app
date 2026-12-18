@@ -53,7 +53,7 @@ input{min-height:40px}
     radial-gradient(circle at 50% 0, transparent 26px, #fff 27px, #fff 29px, transparent 30px);
   background-size:64px 64px;background-repeat:repeat-x;
 }
-.hero-inner{max-width:1180px;margin:0 auto;position:relative}
+.hero-inner{width:100%;max-width:none;margin:0;position:relative}
 .hero .branch{color:var(--gold2);font-weight:700;font-size:.95rem;margin:0 0 4px}
 .hero h1{font-family:Cairo,sans-serif;font-weight:900;font-size:clamp(1.5rem,4.5vw,2.3rem);margin:0;line-height:1.25}
 .hero .sub{margin:6px 0 0;color:#cfe0d8;font-size:.95rem}
@@ -64,21 +64,24 @@ input{min-height:40px}
 .sheet-tabs{position:sticky;top:0;z-index:50;background:var(--navy);padding:8px 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;box-shadow:0 4px 14px rgba(11,34,57,.25)}
 .sheet-tab{flex:0 0 auto;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#dbe7df;border-radius:10px 10px 0 0;padding:8px 14px;font-weight:700;min-height:42px}
 .sheet-tab.active{background:var(--gold);color:var(--navy);border-color:var(--gold)}
-.screen-nav{display:flex;gap:8px;justify-content:center;padding:14px 14px 0;max-width:1180px;margin:0 auto}
-.screen-btn{flex:1;max-width:340px;min-height:48px;border-radius:14px;border:2px solid var(--navy);background:var(--card);color:var(--navy);font-family:Cairo,sans-serif;font-weight:800;font-size:1rem;cursor:pointer}
+.screen-nav{display:flex;gap:8px;justify-content:stretch;padding:14px 14px 0;width:100%;max-width:none;margin:0}
+.screen-btn{flex:1;max-width:none;min-height:48px;border-radius:14px;border:2px solid var(--navy);background:var(--card);color:var(--navy);font-family:Cairo,sans-serif;font-weight:800;font-size:1rem;cursor:pointer}
 .screen-btn.active{background:var(--navy);color:#fff}
 body:not(.show-saved) #savedScreen{display:none}
 body.show-saved .sheet-tabs{display:none}
 body.show-saved main.wrap>*:not(#savedScreen){display:none}
 @media print{.screen-nav,#savedScreen{display:none!important}}
 /* ---------- Layout ---------- */
-.wrap{max-width:1180px;margin:-34px auto 0;padding:0 14px 44px;position:relative}
+.wrap{width:100%;max-width:none;margin:-34px 0 0;padding:0 14px 44px;position:relative}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
 .card h2{font-family:Cairo,sans-serif;font-size:1.12rem;margin:0 0 4px;display:flex;align-items:center;gap:8px}
 .card h2 .dot{width:10px;height:10px;border-radius:3px;background:var(--gold);flex:none}
 .card .hint{color:var(--muted);font-size:.85rem;margin:0 0 12px}
 .grid{display:grid;gap:16px}
 @media(min-width:900px){.grid.cols2{grid-template-columns:1fr 1fr}.grid.cols3{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:700px){#posGrid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1200px){#posGrid{grid-template-columns:repeat(4,1fr)}}
+#daysWrap{overflow-x:auto}
 
 /* day controls */
 .daybar{display:grid;gap:12px}
@@ -170,7 +173,7 @@ body.show-saved main.wrap>*:not(#savedScreen){display:none}
 .toast.show span{opacity:1;transform:none}
 @media (prefers-reduced-motion: reduce){.toast span{transition:none}html{scroll-behavior:auto}}
 
-footer{max-width:1180px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:.82rem;text-align:center}
+footer{width:100%;max-width:none;margin:0;padding:0 16px 30px;color:var(--muted);font-size:.82rem;text-align:center}
 
 /* ---------- Print ---------- */
 @media print{
@@ -485,10 +488,8 @@ function renderPOS(){
   });
 }
 
-function renderSections(){
-  var html = "";
-  SECTIONS.forEach(function(s){
-    html += '<div class="card" style="margin-bottom:0"><h2><span class="dot"></span>'+s.title+'</h2>'
+function sectionCard(s){
+  var html = '<div class="card" style="margin-bottom:0"'+(s.key==="credit"?' id="creditCard"':'')+'><h2><span class="dot"></span>'+s.title+'</h2>'
       + '<p class="hint">'+s.hint+'</p><div class="rows" id="rows-'+s.key+'">';
     current.sections[s.key].forEach(function(r, idx){
       html += '<div class="row">'
@@ -501,15 +502,22 @@ function renderSections(){
       + '<button type="button" class="add" data-add="'+s.key+'">+ إضافة سطر</button>'
       + '<div class="sec-total"><span>الإجمالي</span><span class="v num" id="total-'+s.key+'">0</span></div>'
       + '</div>';
-  });
-  $("sectionsGrid").innerHTML = html;
-  $("sectionsGrid").querySelectorAll("input").forEach(function(inp){
+  return html;
+}
+function renderSections(){
+  /* المبيعات الآجل مع إجمالي مبيعات نقاط البيع (بطاقة رابعة بجوار 500/501/502)، وباقي البنود تحت */
+  $("sectionsGrid").innerHTML = SECTIONS.filter(function(s){return s.key!=="credit";}).map(sectionCard).join("");
+  var oldCredit = $("creditCard"); if (oldCredit) oldCredit.remove();
+  var credit = SECTIONS.filter(function(s){return s.key==="credit";})[0];
+  $("posGrid").insertAdjacentHTML("beforeend", sectionCard(credit));
+  [$("sectionsGrid"), $("posGrid")].forEach(function(root){
+  root.querySelectorAll("input[data-sec]").forEach(function(inp){
     inp.addEventListener("input", function(){
       current.sections[inp.getAttribute("data-sec")][+inp.getAttribute("data-idx")][inp.getAttribute("data-f")] = inp.value;
       update();
     });
   });
-  $("sectionsGrid").querySelectorAll("[data-add]").forEach(function(btn){
+  root.querySelectorAll("[data-add]").forEach(function(btn){
     btn.addEventListener("click", function(){
       current.sections[btn.getAttribute("data-add")].push({name:"", amount:""});
       renderSections(); update();
@@ -517,13 +525,14 @@ function renderSections(){
       if (rows.length) rows[rows.length-1].focus();
     });
   });
-  $("sectionsGrid").querySelectorAll("[data-del]").forEach(function(btn){
+  root.querySelectorAll("[data-del]").forEach(function(btn){
     btn.addEventListener("click", function(){
       var key = btn.getAttribute("data-del");
       current.sections[key].splice(+btn.getAttribute("data-idx"), 1);
       if (!current.sections[key].length) current.sections[key] = blankRows();
       renderSections(); update();
     });
+  });
   });
 }
 function escapeAttr(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
