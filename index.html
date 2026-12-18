@@ -265,6 +265,16 @@ body:not(.show-pending) #pendingScreen{display:none}
 }
 @page thermal{size:80mm auto;margin:4mm}
 #thermalPrint{page:thermal}
+
+/* chic report */
+#salesReportText{background:linear-gradient(160deg,var(--card),var(--amberbg));border:2px solid var(--gold);border-radius:16px;font-weight:700;text-align:center;box-shadow:var(--shadow)}
+.mstat{transition:transform .25s ease,box-shadow .25s ease;animation:rise .5s ease both}
+.mstat:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.kpi,.card{animation:rise .45s ease both}
+.btn,.mini-btn,.screen-btn,.sheet-tab{transition:transform .18s ease,filter .18s ease}
+.btn:hover,.mini-btn:hover,.screen-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.mstat,.kpi,.card{animation:none;transition:none}}
 </style>
 </head>
 <body class="locked">
@@ -971,12 +981,7 @@ function renderReports(){
   $("salesReportText").value =
     "تقرير مبيعات فرع المدينة\n"
     + "اليوم: " + todayLabel + "\n"
-    + "مبيعات اليوم: " + fmt(cc.sales) + " ر.س\n"
-    + "مرتجع اليوم: " + fmt(cc.returns) + " ر.س\n"
     + "صافي مبيعات اليوم: " + fmt(cc.netSales) + " ر.س\n"
-    + POS_IDS.map(function(id){ return "نقطة " + id + (cc.pos[id].cashier ? " (" + cc.pos[id].cashier + ")" : "")
-        + ": " + fmt(cc.pos[id].sales) + " ر.س"; }).join("\n") + "\n"
-    + "الشهر: " + (mp.length===2 ? mp[1]+"/"+mp[0] : month) + "\n"
     + "إجمالي مبيعات الشهر: " + fmt(monthSales) + " ر.س\n"
     + "صافي مبيعات الشهر: " + fmt(monthNet) + " ر.س\n"
     + "المتوسط اليومي للشهر: " + fmt(avg) + " ر.س (" + salesDays + " يوم فيه مبيعات)";
