@@ -213,6 +213,9 @@ body.show-daily main.wrap>*:not(#dailyScreen){display:none}
 body:not(.show-diff) #diffScreen{display:none}
 body:not(.show-sales) #salesScreen{display:none}
 body:not(.show-daily) #dailyScreen{display:none}
+body.show-admin .sheet-tabs{display:none}
+body.show-admin main.wrap>*:not(#adminScreen){display:none}
+body:not(.show-admin) #adminScreen{display:none}
 body.show-settings .sheet-tabs{display:none}
 body.show-settings main.wrap>*:not(#settingsScreen){display:none}
 body:not(.show-settings) #settingsScreen{display:none}
@@ -238,7 +241,7 @@ body:not(.show-pending) #pendingScreen{display:none}
 #dailyReportPreview th,#dailyReportPreview td{border:1px solid var(--line);padding:6px 8px;text-align:right}
 #dailyReportPreview td:last-child,#dailyReportPreview th:last-child{text-align:left}
 #dailyReportPreview tr.total td{font-weight:900;background:var(--soft)}
-@media print{.screen-nav,#savedScreen,#diffScreen,#salesScreen,#dailyScreen,#pendingScreen,#settingsScreen{display:none!important}}
+@media print{.screen-nav,#savedScreen,#diffScreen,#salesScreen,#dailyScreen,#pendingScreen,#settingsScreen,#adminScreen{display:none!important}}
 @media print{
   body.print-daily .hero,body.print-daily .screen-nav,body.print-daily .sheet-tabs,body.print-daily main,body.print-daily footer,body.print-daily .toast{display:none!important}
   body.print-daily #dailyPrint{display:block!important;color:#000;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:12px;line-height:1.65}
@@ -279,6 +282,21 @@ body:not(.show-pending) #pendingScreen{display:none}
 .btn:hover,.mini-btn:hover,.screen-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.mstat,.kpi,.card{animation:none;transition:none}}
+
+/* readable fonts day/night */
+:root{--accent-text:#0d4d38}
+:root[data-theme="dark"]{--accent-text:#7ee2b8;--green2:#3ecf8e;--navy2:#9fc7e8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent-text:#7ee2b8;--green2:#3ecf8e;--navy2:#9fc7e8}}
+.screen-btn{color:var(--ink);border-color:var(--accent-text)}
+.screen-btn.active{background:var(--green);color:#fff}
+.pos-net .v,.ledger .in,.add{color:var(--accent-text)}
+.sec-total .v{color:var(--ink)}
+input,select,textarea{color:var(--ink)}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
+.field label,.card .hint,.kpi .k,.kpi .u,.mstat .k{color:var(--muted)}
+.days-table th{color:var(--muted)}
+#companySel,#branchSel{background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.45);border-radius:10px;padding:6px 10px;font-weight:800;min-height:38px}
+#companySel option,#branchSel option{color:#16232e;background:#fff}
 </style>
 </head>
 <body class="locked">
@@ -301,7 +319,7 @@ body:not(.show-pending) #pendingScreen{display:none}
   <button type="button" id="themeBtn" aria-label="تبديل الوضع النهاري والليلي">☀️ وضع نهاري</button>
   <div class="hero-inner">
     <h1 id="heroTitle">حركة الخزينة فرع المدينة</h1>
-    <div id="userBar"><span id="userWho"></span><span id="syncNote"></span><button class="btn ghost" type="button" id="logoutBtn">تسجيل الخروج</button></div>
+    <div id="userBar"><select id="companySel" aria-label="الشركة"></select><select id="branchSel" aria-label="الفرع"></select><span id="userWho"></span><span id="syncNote"></span><button class="btn ghost" type="button" id="logoutBtn">تسجيل الخروج</button></div>
   </div>
 </header>
 
@@ -313,6 +331,7 @@ body:not(.show-pending) #pendingScreen{display:none}
   <button type="button" class="screen-btn" id="dailyScreenBtn" aria-pressed="false">طباعة التقرير</button>
   <button type="button" class="screen-btn" id="pendingScreenBtn" aria-pressed="false">الأموال المعلقة</button>
   <button type="button" class="screen-btn" id="settingsScreenBtn" aria-pressed="false">الكاشير والنقاط</button>
+  <button type="button" class="screen-btn" id="adminScreenBtn" aria-pressed="false">الشركات والفروع</button>
 </nav>
 <nav class="sheet-tabs" id="sheetTabs" aria-label="أيام الشهر — تاب لكل يوم"></nav>
 <main class="wrap">
@@ -443,6 +462,10 @@ body:not(.show-pending) #pendingScreen{display:none}
     <h2 style="margin-top:24px"><span class="dot"></span>نقاط البيع</h2>
     <div id="pointList"></div>
     <div class="actions"><button class="btn navy" id="addPointBtn" type="button">+ إضافة نقطة</button></div>
+  </section>
+  <section class="card" id="adminScreen" aria-label="الشركات والفروع">
+    <h2><span class="dot"></span>الشركات والفروع</h2>
+    <div id="adminBody"></div>
   </section>
 </main>
 <div id="thermalPrint" aria-hidden="true"></div>
@@ -763,9 +786,8 @@ function update(){
   var c = calc(current);
   /* hero date */
   var d = current.date ? current.date.split("-") : [];
-  $("heroTitle").textContent = d.length===3
-    ? "حركة الخزينة — " + d[2] + "/" + d[1] + "/" + d[0]
-    : "حركة الخزينة";
+  $("heroTitle").textContent = (curCompany ? curCompany.name + " — " + curBranch.name : "حركة الخزينة")
+    + (d.length===3 ? " — " + d[2] + "/" + d[1] + "/" + d[0] : "");
   /* KPIs */
   $("kNetSales").textContent = fmt(c.netSales);
   $("kNetwork").textContent  = fmt(c.network);
@@ -841,7 +863,7 @@ function applyLock(){
   if (ab) ab.textContent = locked ? "إلغاء الاعتماد للتعديل" : "✔ اعتماد اليوم";
   document.querySelectorAll("main.wrap input, main.wrap select, main.wrap button").forEach(function(el){
     if (el.hasAttribute("data-keep")) return;
-    if (el.closest("#savedScreen,#diffScreen,#salesScreen,#dailyScreen,#pendingScreen,#settingsScreen")) return;
+    if (el.closest("#savedScreen,#diffScreen,#salesScreen,#dailyScreen,#pendingScreen,#settingsScreen,#adminScreen")) return;
     el.disabled = locked;
   });
 }
@@ -849,8 +871,8 @@ function applyLock(){
 
 function showScreen(name){
   var views = {saved:"savedScreenBtn", diff:"diffScreenBtn", sales:"salesScreenBtn",
-    daily:"dailyScreenBtn", pending:"pendingScreenBtn", settings:"settingsScreenBtn"};
-  ["saved","diff","sales","daily","pending","settings"].forEach(function(v){
+    daily:"dailyScreenBtn", pending:"pendingScreenBtn", settings:"settingsScreenBtn", admin:"adminScreenBtn"};
+  ["saved","diff","sales","daily","pending","settings","admin"].forEach(function(v){
     document.body.classList.toggle("show-" + v, name === v);
   });
   $("dayScreenBtn").classList.toggle("active", name === "day");
@@ -864,6 +886,7 @@ function showScreen(name){
   if (name === "daily") renderDailyReport();
   if (name === "pending"){ $("pendingDate").value = current.date; renderPending(); }
   if (name === "settings") renderSettings();
+  if (name === "admin") renderAdmin();
   window.scrollTo({top:0, behavior:"smooth"});
 }
 $("dayScreenBtn").addEventListener("click", function(){ showScreen("day"); });
@@ -873,6 +896,7 @@ $("salesScreenBtn").addEventListener("click", function(){ showScreen("sales"); }
 $("dailyScreenBtn").addEventListener("click", function(){ showScreen("daily"); });
 $("pendingScreenBtn").addEventListener("click", function(){ showScreen("pending"); });
 $("settingsScreenBtn").addEventListener("click", function(){ showScreen("settings"); });
+$("adminScreenBtn").addEventListener("click", function(){ showScreen("admin"); });
 
 /* ================= Cashiers & points ================= */
 function renderSettings(){
@@ -1538,6 +1562,7 @@ var SUPABASE = {url:"https://kqahtcycfofwipndrhio.supabase.co",
   publishableKey:"sb_publishable_hWRM_Hp1LbL-ZC29NnAiRw_ITn3xrMj"};
 var SB_KEY = "treasury_sb_session_v1";
 var sbSession = null, myRole = null;
+var isSuper=false, companies=[], branches=[], accessRows=[], curCompany=null, curBranch=null;
 function sbSave(s){ sbSession = (s && s.access_token) ? s : null;
   try{ if (sbSession) localStorage.setItem(SB_KEY, JSON.stringify(sbSession));
        else localStorage.removeItem(SB_KEY); }catch(e){} }
@@ -1576,13 +1601,14 @@ function lockApp(msg){ document.body.classList.add("locked"); if (msg) gateError
 function syncNote(msg){ var el = $("syncNote"); if (el) el.textContent = msg || ""; }
 
 function dbLoadDays(){
-  return sbFetch("/rest/v1/treasury_days?branch=eq.madinah&select=day,data&order=day.asc")
+  return sbFetch("/rest/v1/treasury_days?branch_id=eq." + curBranch.id + "&select=day,data&order=day.asc")
     .then(function(rows){
       saved = {};
       var latestSettings = null;
       (rows || []).forEach(function(r){ if (r.data && r.data.settings) latestSettings = r.data.settings;
         var d = sanitizeDay(r.day, r.data); if (d) saved[r.day] = d; });
       if (latestSettings) applySettings(latestSettings);
+      else applySettings({cashiers:[],points:[{id:"500",cashier:""},{id:"501",cashier:""},{id:"502",cashier:""}]});
       Object.keys(saved).forEach(function(dt){ saved[dt] = sanitizeDay(dt, saved[dt]); });
       persist(); deriveDefaultCashiers();
       var dates = Object.keys(saved).sort();
@@ -1590,40 +1616,170 @@ function dbLoadDays(){
       $("monthInput").value = current.date.slice(0,7);
       $("reportMonthInput").value = current.date.slice(0,7);
       syncHeaderInputs(); renderPOS(); renderSections(); update();
-      syncNote("متصل بقاعدة البيانات — " + dates.length + " يوم محفوظ");
+      syncNote(curCompany.name + " — " + curBranch.name + " — " + dates.length + " يوم");
     });
 }
 function dbUpsertDay(date){
   if (!sbSession || !saved[date] || myRole === "viewer") return Promise.resolve();
   syncNote("جارٍ الحفظ في قاعدة البيانات…");
-  return sbFetch("/rest/v1/treasury_days?on_conflict=branch,day", {method:"POST",
+  return sbFetch("/rest/v1/treasury_days?on_conflict=branch_id,day", {method:"POST",
     headers:{Prefer:"resolution=merge-duplicates,return=minimal"},
-    body:JSON.stringify([{branch:"madinah", day:date, data:saved[date]}])})
+    body:JSON.stringify([{branch:curBranch.slug, company_id:curCompany.id, branch_id:curBranch.id, day:date, data:saved[date]}])})
     .then(function(){ syncNote("محفوظ في قاعدة البيانات ✓"); })
     .catch(function(e){ syncNote("تعذر الحفظ في قاعدة البيانات: " + e.message); toast("تعذر الحفظ في قاعدة البيانات"); });
 }
 function dbUpsertAll(){ Object.keys(saved).forEach(function(dt){ dbUpsertDay(dt); }); }
 function dbDeleteDay(date){
   if (!sbSession || myRole !== "owner") return;
-  sbFetch("/rest/v1/treasury_days?branch=eq.madinah&day=eq." + encodeURIComponent(date),
+  sbFetch("/rest/v1/treasury_days?branch_id=eq." + curBranch.id + "&day=eq." + encodeURIComponent(date),
     {method:"DELETE", headers:{Prefer:"return=minimal"}})
     .catch(function(e){ toast("تعذر حذف اليوم من قاعدة البيانات: " + e.message); });
+}
+function curRole(){
+  if (isSuper) return "admin";
+  var mine = accessRows.filter(function(a){
+    return a.company_id === curCompany.id && (!a.branch_id || a.branch_id === curBranch.id); });
+  var order = {admin:0, editor:1, viewer:2};
+  mine.sort(function(x,y){ return order[x.role]-order[y.role]; });
+  return mine.length ? mine[0].role : null;
+}
+function fillSelectors(){
+  $("companySel").innerHTML = companies.map(function(c){
+    return '<option value="'+c.id+'"'+(curCompany&&c.id===curCompany.id?" selected":"")+'>'+escapeAttr(c.name)+'</option>'; }).join("");
+  $("branchSel").innerHTML = branches.filter(function(b){ return curCompany && b.company_id===curCompany.id; })
+    .map(function(b){ return '<option value="'+b.id+'"'+(curBranch&&b.id===curBranch.id?" selected":"")+'>'+escapeAttr(b.name)+'</option>'; }).join("");
+  var r = curRole();
+  myRole = r === "admin" ? "owner" : r;
+  $("userWho").textContent = (sbSession.user.email || "") + " — " +
+    (isSuper ? "مالك التطبيق" : r === "admin" ? "مدير الشركة" : r === "editor" ? "محرر" : "مشاهدة فقط");
+  try{ localStorage.setItem("khazina-branch", curBranch ? curBranch.id : ""); }catch(e){}
+}
+function loadOrg(){
+  return sbFetch("/rest/v1/rpc/treasury_claim_access", {method:"POST", body:"{}"}).catch(function(){})
+  .then(function(){ return Promise.all([
+    sbFetch("/rest/v1/treasury_super_owners?select=user_id"),
+    sbFetch("/rest/v1/treasury_companies?select=*&order=created_at.asc"),
+    sbFetch("/rest/v1/treasury_branches?select=*&order=created_at.asc"),
+    sbFetch("/rest/v1/treasury_access?select=*&order=created_at.asc")
+  ]); }).then(function(res){
+    isSuper = !!(res[0] && res[0].length);
+    companies = res[1] || []; branches = res[2] || []; accessRows = res[3] || [];
+    if (!companies.length || !branches.length) throw new Error("هذا الحساب غير مضاف على أي شركة أو فرع");
+    var savedBranch = null;
+    try{ savedBranch = localStorage.getItem("khazina-branch"); }catch(e){}
+    curBranch = branches.filter(function(b){ return b.id === savedBranch; })[0] || branches[0];
+    curCompany = companies.filter(function(c){ return c.id === curBranch.company_id; })[0] || companies[0];
+    if (curBranch.company_id !== curCompany.id)
+      curBranch = branches.filter(function(b){ return b.company_id === curCompany.id; })[0];
+    fillSelectors();
+  });
 }
 function enterApp(){
   var uid = sbSession && sbSession.user && sbSession.user.id;
   if (!uid) return Promise.reject(new Error("جلسة غير صالحة"));
-  return sbFetch("/rest/v1/treasury_members?select=role&user_id=eq." + uid)
-    .then(function(rows){
-      if (!rows || !rows.length) throw new Error("هذا الحساب غير مضاف كعضو في الخزينة");
-      myRole = rows[0].role;
-      return dbLoadDays();
-    })
-    .then(function(){
-      document.body.classList.remove("locked"); gateError("");
-      $("userBar").style.display = "flex";
-      $("userWho").textContent = (sbSession.user.email || "") + " — " +
-        (myRole === "owner" ? "مالك" : myRole === "editor" ? "محرر" : "مشاهدة فقط");
+  return loadOrg().then(dbLoadDays).then(function(){
+    document.body.classList.remove("locked"); gateError("");
+    $("userBar").style.display = "flex";
+    fillSelectors(); update();
+  });
+}
+$("companySel").addEventListener("change", function(){
+  curCompany = companies.filter(function(c){ return c.id === this.value; })[0];
+  curBranch = branches.filter(function(b){ return b.company_id === curCompany.id; })[0];
+  fillSelectors(); dbLoadDays().then(update);
+});
+$("branchSel").addEventListener("change", function(){
+  curBranch = branches.filter(function(b){ return b.id === this.value; })[0];
+  fillSelectors(); dbLoadDays().then(update);
+});
+function renderAdmin(){
+  var compBranches = branches.filter(function(b){ return curCompany && b.company_id===curCompany.id; });
+  var canAdmin = isSuper || curRole() === "admin";
+  var html = "";
+  if (isSuper){
+    html += '<h2>الشركات</h2>' + companies.map(function(c){
+      var n = branches.filter(function(b){ return b.company_id===c.id; }).length;
+      return '<div class="set-row"><input type="text" value="'+escapeAttr(c.name)+'" data-comp-name="'+c.id+'" aria-label="اسم الشركة">'
+        + '<label>حد الفروع <input type="number" min="1" value="'+c.max_branches+'" data-comp-max="'+c.id+'" style="width:80px"></label>'
+        + '<span class="pill zero">'+n+' / '+c.max_branches+' فرع</span></div>';
+    }).join("")
+    + '<div class="actions"><button class="btn navy" id="addCompanyBtn" type="button">+ إضافة شركة</button></div>';
+  }
+  html += '<h2 style="margin-top:22px">فروع ' + escapeAttr(curCompany ? curCompany.name : "") + '</h2>'
+    + compBranches.map(function(b){
+        return '<div class="set-row one"><input type="text" value="'+escapeAttr(b.name)+'" data-branch-name="'+b.id+'" aria-label="اسم الفرع"'+(canAdmin?"":" disabled")+'>'
+          + (canAdmin ? '<button type="button" class="mini-btn danger" data-branch-del="'+b.id+'">حذف</button>' : '') + '</div>';
+      }).join("");
+  if (canAdmin) html += '<div class="actions"><button class="btn navy" id="addBranchBtn" type="button">+ إضافة فرع ('+compBranches.length+' / '+(curCompany?curCompany.max_branches:0)+')</button></div>';
+  html += '<h2 style="margin-top:22px">الأعضاء</h2>'
+    + accessRows.filter(function(a){ return curCompany && a.company_id===curCompany.id; }).map(function(a){
+        var br = a.branch_id ? (branches.filter(function(b){return b.id===a.branch_id;})[0]||{}).name : "كل الفروع";
+        return '<div class="set-row"><span>'+escapeAttr(a.email)+'</span><span class="pill zero">'+escapeAttr(br||"")+' — '+(a.role==="admin"?"مدير":a.role==="editor"?"محرر":"مشاهدة")+'</span>'
+          + (canAdmin ? '<button type="button" class="mini-btn danger" data-access-del="'+a.id+'">حذف</button>' : '') + '</div>';
+      }).join("");
+  if (canAdmin) html += '<div class="actions"><button class="btn primary" id="addMemberBtn" type="button">+ إضافة عضو بالبريد</button></div>';
+  $("adminBody").innerHTML = html;
+  function reload(){ loadOrg().then(function(){ fillSelectors(); renderAdmin(); return dbLoadDays(); }).then(update); }
+  var ac = $("addCompanyBtn");
+  if (ac) ac.addEventListener("click", function(){
+    var name = prompt("اسم الشركة الجديدة"); if (!name || !name.trim()) return;
+    var mx = parseInt(prompt("عدد الفروع المسموح لها", "1"), 10) || 1;
+    sbFetch("/rest/v1/treasury_companies", {method:"POST", headers:{Prefer:"return=representation"},
+      body:JSON.stringify([{name:name.trim(), max_branches:mx}])})
+      .then(function(rows){
+        return sbFetch("/rest/v1/treasury_branches", {method:"POST",
+          body:JSON.stringify([{company_id:rows[0].id, name:"الفرع الرئيسي", slug:"main"}])});
+      }).then(function(){ toast("تمت إضافة الشركة ✓"); reload(); })
+      .catch(function(e){ toast(e.message); });
+  });
+  document.querySelectorAll("[data-comp-name],[data-comp-max]").forEach(function(inp){
+    inp.addEventListener("change", function(){
+      var id = inp.getAttribute("data-comp-name") || inp.getAttribute("data-comp-max");
+      var body = inp.hasAttribute("data-comp-name") ? {name:inp.value.trim()} : {max_branches:parseInt(inp.value,10)||1};
+      sbFetch("/rest/v1/treasury_companies?id=eq."+id, {method:"PATCH", body:JSON.stringify(body)})
+        .then(function(){ toast("تم الحفظ ✓"); reload(); }).catch(function(e){ toast(e.message); reload(); });
     });
+  });
+  var ab = $("addBranchBtn");
+  if (ab) ab.addEventListener("click", function(){
+    var name = prompt("اسم الفرع الجديد"); if (!name || !name.trim()) return;
+    var slug = "b" + Date.now().toString(36);
+    sbFetch("/rest/v1/treasury_branches", {method:"POST",
+      body:JSON.stringify([{company_id:curCompany.id, name:name.trim(), slug:slug}])})
+      .then(function(){ toast("تمت إضافة الفرع ✓"); reload(); }).catch(function(e){ toast(e.message); });
+  });
+  document.querySelectorAll("[data-branch-name]").forEach(function(inp){
+    inp.addEventListener("change", function(){
+      sbFetch("/rest/v1/treasury_branches?id=eq."+inp.getAttribute("data-branch-name"),
+        {method:"PATCH", body:JSON.stringify({name:inp.value.trim()})})
+        .then(function(){ toast("تم الحفظ ✓"); reload(); }).catch(function(e){ toast(e.message); });
+    });
+  });
+  document.querySelectorAll("[data-branch-del]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (!confirm("حذف هذا الفرع وكل أيامه؟")) return;
+      sbFetch("/rest/v1/treasury_branches?id=eq."+btn.getAttribute("data-branch-del"), {method:"DELETE"})
+        .then(function(){ toast("تم حذف الفرع"); reload(); }).catch(function(e){ toast(e.message); });
+    });
+  });
+  var am = $("addMemberBtn");
+  if (am) am.addEventListener("click", function(){
+    var email = prompt("بريد العضو (يسجل به في التطبيق)"); if (!email || !email.trim()) return;
+    var role = prompt("الصلاحية: admin مدير / editor محرر / viewer مشاهدة", "editor");
+    if (["admin","editor","viewer"].indexOf(role) < 0) role = "editor";
+    var scope = prompt("اكتب all لكل الفروع، أو اتركها فارغة للفرع الحالي فقط", "all");
+    sbFetch("/rest/v1/treasury_access", {method:"POST", body:JSON.stringify([{
+      company_id:curCompany.id, branch_id:(scope==="all" ? null : curBranch.id),
+      email:email.trim().toLowerCase(), role:role}])})
+      .then(function(){ toast("تمت إضافة العضو ✓"); reload(); }).catch(function(e){ toast(e.message); });
+  });
+  document.querySelectorAll("[data-access-del]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (!confirm("حذف هذا العضو؟")) return;
+      sbFetch("/rest/v1/treasury_access?id=eq."+btn.getAttribute("data-access-del"), {method:"DELETE"})
+        .then(function(){ toast("تم حذف العضو"); reload(); }).catch(function(e){ toast(e.message); });
+    });
+  });
 }
 function signOut(msg){
   var done = function(){ sbSave(null); myRole = null; saved = {}; persist();
@@ -1668,7 +1824,7 @@ var _autosaveTimer = null;
 document.addEventListener("input", function(e){
   if (current.approved) return;
   if (!e.target.closest || !e.target.closest("main.wrap")) return;
-  if (e.target.closest("#savedScreen,#diffScreen,#salesScreen,#dailyScreen,#pendingScreen,#settingsScreen")) return;
+  if (e.target.closest("#savedScreen,#diffScreen,#salesScreen,#dailyScreen,#pendingScreen,#settingsScreen,#adminScreen")) return;
   clearTimeout(_autosaveTimer);
   _autosaveTimer = setTimeout(function(){ if (!current.approved) saveDraft(""); }, 2500);
 });
