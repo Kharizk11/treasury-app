@@ -402,8 +402,8 @@ body:not(.show-pending) #pendingScreen{display:none}
     <h2 style="margin-top:26px"><span class="dot"></span>التقرير اليومي — إجمالي وتفصيلي</h2>
     <div class="pending-tools">
       <div class="field"><label for="dailyReportDate">يوم التقرير</label><input type="date" id="dailyReportDate"></div>
-      <button class="btn navy" id="printDailyBtn" type="button">🖨 طباعة التقرير اليومي</button>
-      <button class="btn gold" id="pdfDailyBtn" type="button">تصدير PDF</button>
+      <button class="btn navy" id="printSummaryBtn" type="button">🖨 طباعة ملخص</button>
+      <button class="btn gold" id="printDetailedBtn" type="button">🖨 طباعة تفصيلي</button>
     </div>
     <div id="dailyReportPreview" aria-label="معاينة التقرير اليومي"></div>
   </section>
@@ -1120,7 +1120,7 @@ function printPending(){
 $("pendingPrintBtn").addEventListener("click", printPending);
 
 /* ================= Daily report: total + detailed, print / PDF ================= */
-function dailyReportHTML(dt){
+function dailyReportHTML(dt, mode){
   var map = allDaysMap(), day = map[dt];
   if (!day) return '<div class="empty">لا يوجد يوم محفوظ بهذا التاريخ.</div>';
   var c = calc(day);
@@ -1143,6 +1143,7 @@ function dailyReportHTML(dt){
     ["إجمالي الكاش", c.cash], ["صافي الكاش", c.netCash],
     ["إجمالي الخزينة من واقع النظام", c.system]
   ]);
+  if (mode === "summary") return html;
   html += '<h2>تفصيل نقاط البيع</h2><table><thead><tr><th>النقطة / الكاشير</th><th>المبيعات</th>'
     + '<th>المرتجع</th><th>الصافي</th><th>الشبكات</th><th>صافي النقدية المفروض</th>'
     + '<th>المستلم فعلًا</th><th>العجز / الزيادة</th></tr></thead><tbody>';
@@ -1175,9 +1176,9 @@ function renderDailyReport(){
     $("dailyReportDate").value = current.date;
   $("dailyReportPreview").innerHTML = dailyReportHTML($("dailyReportDate").value);
 }
-function printDailyReport(){
+function printDailyReport(mode){
   var dt = $("dailyReportDate").value || current.date;
-  $("dailyPrint").innerHTML = dailyReportHTML(dt);
+  $("dailyPrint").innerHTML = dailyReportHTML(dt, mode);
   document.body.classList.add("print-daily");
   window.print();
   setTimeout(function(){ document.body.classList.remove("print-daily"); }, 500);
@@ -1185,11 +1186,8 @@ function printDailyReport(){
 $("dailyReportDate").addEventListener("change", function(){
   this.dataset.manual = "1"; renderDailyReport();
 });
-$("printDailyBtn").addEventListener("click", printDailyReport);
-$("pdfDailyBtn").addEventListener("click", function(){
-  toast("اختر «حفظ كـ PDF» من نافذة الطباعة");
-  printDailyReport();
-});
+$("printSummaryBtn").addEventListener("click", function(){ printDailyReport("summary"); });
+$("printDetailedBtn").addEventListener("click", function(){ printDailyReport("detailed"); });
 window.addEventListener("afterprint", function(){ document.body.classList.remove("print-daily"); });
 
 /* ================= Thermal settlement print (80mm) ================= */
