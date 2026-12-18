@@ -211,7 +211,33 @@ body.locked #gate{display:flex}
 body.show-reports .sheet-tabs{display:none}
 body.show-reports main.wrap>*:not(#reportsScreen){display:none}
 body:not(.show-reports) #reportsScreen{display:none}
-@media print{.screen-nav,#savedScreen,#reportsScreen{display:none!important}}
+body.show-pending .sheet-tabs{display:none}
+body.show-pending main.wrap>*:not(#pendingScreen){display:none}
+body:not(.show-pending) #pendingScreen{display:none}
+.pending-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:12px 0}
+.pending-tools .field{min-width:180px;flex:1}
+#dailyReportPreview{border:1.5px solid var(--line);border-radius:14px;padding:16px;background:var(--card);overflow-x:auto}
+#dailyPrint{display:none}
+#dailyReportPreview h1{text-align:center;font-size:1.3rem;margin:0 0 2px}
+#dailyReportPreview h2{font-size:1.05rem;margin:18px 0 6px;border-bottom:2px solid var(--gold);padding-bottom:3px}
+#dailyReportPreview .c{text-align:center;color:var(--muted)}
+#dailyReportPreview table{width:100%;border-collapse:collapse;margin:6px 0;font-size:.92rem}
+#dailyReportPreview th,#dailyReportPreview td{border:1px solid var(--line);padding:6px 8px;text-align:right}
+#dailyReportPreview td:last-child,#dailyReportPreview th:last-child{text-align:left}
+#dailyReportPreview tr.total td{font-weight:900;background:var(--soft)}
+@media print{.screen-nav,#savedScreen,#reportsScreen,#pendingScreen{display:none!important}}
+@media print{
+  body.print-daily .hero,body.print-daily .screen-nav,body.print-daily .sheet-tabs,body.print-daily main,body.print-daily footer,body.print-daily .toast{display:none!important}
+  body.print-daily #dailyPrint{display:block!important;color:#000;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:12px;line-height:1.65}
+  #dailyPrint h1{text-align:center;font-size:20px;margin:0 0 2px}
+  #dailyPrint h2{font-size:15px;margin:16px 0 6px;border-bottom:2px solid #c9a227;padding-bottom:3px}
+  #dailyPrint .c{text-align:center;color:#333}
+  #dailyPrint table{width:100%;border-collapse:collapse;margin:6px 0}
+  #dailyPrint th,#dailyPrint td{border:1px solid #bbb;padding:5px 7px;text-align:right}
+  #dailyPrint td:last-child,#dailyPrint th:last-child{text-align:left}
+  #dailyPrint tr.total td{font-weight:900;background:#f3f3f3}
+  @page{size:A4;margin:12mm}
+}
 .report-filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .report-filters .mini-btn.active{background:var(--navy);color:#fff;border-color:var(--navy)}
 #salesReportText{width:100%;min-height:150px;border:1.5px solid var(--line);border-radius:12px;background:var(--input);color:var(--ink);padding:12px;font:inherit;line-height:1.8;resize:vertical}
@@ -282,6 +308,7 @@ body:not(.show-reports) #reportsScreen{display:none}
   <button type="button" class="screen-btn active" id="dayScreenBtn" aria-pressed="true">حركة اليوم</button>
   <button type="button" class="screen-btn" id="savedScreenBtn" aria-pressed="false">الأيام المحفوظة (<span id="savedCount">0</span>)</button>
   <button type="button" class="screen-btn" id="reportsScreenBtn" aria-pressed="false">التقارير</button>
+  <button type="button" class="screen-btn" id="pendingScreenBtn" aria-pressed="false">الأموال المعلقة</button>
 </nav>
 <nav class="sheet-tabs" id="sheetTabs" aria-label="أيام الشهر — تاب لكل يوم"></nav>
 <main class="wrap">
@@ -380,10 +407,33 @@ body:not(.show-reports) #reportsScreen{display:none}
     <div class="actions">
       <button class="btn primary" id="copySalesReportBtn" type="button">نسخ تقرير المبيعات</button>
     </div>
+    <h2 style="margin-top:26px"><span class="dot"></span>التقرير اليومي — إجمالي وتفصيلي</h2>
+    <p class="hint">اختر اليوم، ثم اطبعه أو صدّره PDF من نافذة الطباعة (اختر «حفظ كـ PDF»).</p>
+    <div class="pending-tools">
+      <div class="field"><label for="dailyReportDate">يوم التقرير</label><input type="date" id="dailyReportDate"></div>
+      <button class="btn navy" id="printDailyBtn" type="button">🖨 طباعة التقرير اليومي</button>
+      <button class="btn gold" id="pdfDailyBtn" type="button">تصدير PDF</button>
+    </div>
+    <div id="dailyReportPreview" aria-label="معاينة التقرير اليومي"></div>
+  </section>
+
+  <!-- Pending customer money -->
+  <section class="card" id="pendingScreen" aria-label="الأموال المعلقة عند العملاء">
+    <h2><span class="dot"></span>الأموال المعلقة عند العملاء</h2>
+    <p class="hint">المعلقة لكل عميل = مبيعاته الآجل − سندات القبض المسجلة باسمه، من أول يوم محفوظ حتى التاريخ المختار. لا يُخصم عميل من عميل، والأرصدة الدائنة (سداد زائد) تظهر منفصلة. لا تشمل أي رصيد معلّق قبل أول يوم محفوظ.</p>
+    <div class="pending-tools">
+      <div class="field"><label for="pendingUntil">حتى تاريخ</label><input type="date" id="pendingUntil"></div>
+      <div class="field"><label for="pendingSearch">بحث باسم العميل</label><input type="search" id="pendingSearch" placeholder="اكتب اسم العميل"></div>
+    </div>
+    <div class="month-grid" id="pendingTotals"></div>
+    <div id="pendingWrap" style="overflow-x:auto;margin-top:14px"></div>
+    <h2 style="margin-top:24px"><span class="dot"></span>حركات الآجل والسداد تفصيليًا</h2>
+    <div id="pendingMovesWrap" style="overflow-x:auto"></div>
   </section>
 
 </main>
 <div id="thermalPrint" aria-hidden="true"></div>
+<div id="dailyPrint" aria-hidden="true"></div>
 
 <footer>حركة الخزينة فرع المدينة — مبنية على ملف الإكسيل اليومي: نقاط 500 / 501 / 502، موازنات الشبكة، ومطابقة الرصيد الفعلي.</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span></div>
@@ -716,26 +766,33 @@ function update(){
   renderTabs();
   renderDays();
   renderReports();
+  renderPending();
+  renderDailyReport();
 }
 
 
 function showScreen(name){
-  var savedView = name === "saved", reportsView = name === "reports";
+  var savedView = name === "saved", reportsView = name === "reports", pendingView = name === "pending";
   document.body.classList.toggle("show-saved", savedView);
   document.body.classList.toggle("show-reports", reportsView);
-  $("dayScreenBtn").classList.toggle("active", !savedView && !reportsView);
+  document.body.classList.toggle("show-pending", pendingView);
+  $("dayScreenBtn").classList.toggle("active", !savedView && !reportsView && !pendingView);
   $("savedScreenBtn").classList.toggle("active", savedView);
   $("reportsScreenBtn").classList.toggle("active", reportsView);
-  $("dayScreenBtn").setAttribute("aria-pressed", String(!savedView && !reportsView));
+  $("pendingScreenBtn").classList.toggle("active", pendingView);
+  $("dayScreenBtn").setAttribute("aria-pressed", String(!savedView && !reportsView && !pendingView));
   $("savedScreenBtn").setAttribute("aria-pressed", String(savedView));
   $("reportsScreenBtn").setAttribute("aria-pressed", String(reportsView));
+  $("pendingScreenBtn").setAttribute("aria-pressed", String(pendingView));
   if (savedView) renderDays();
-  if (reportsView) renderReports();
+  if (reportsView){ renderReports(); renderDailyReport(); }
+  if (pendingView) renderPending();
   window.scrollTo({top:0, behavior:"smooth"});
 }
 $("dayScreenBtn").addEventListener("click", function(){ showScreen("day"); });
 $("savedScreenBtn").addEventListener("click", function(){ showScreen("saved"); });
 $("reportsScreenBtn").addEventListener("click", function(){ showScreen("reports"); });
+$("pendingScreenBtn").addEventListener("click", function(){ showScreen("pending"); });
 
 /* ================= Reports ================= */
 var reportFilter = "all";
@@ -835,6 +892,169 @@ $("copySalesReportBtn").addEventListener("click", function(){
     navigator.clipboard.writeText(t.value).then(done, function(){ t.select(); document.execCommand("copy"); done(); });
   else { t.select(); document.execCommand("copy"); done(); }
 });
+
+/* ================= Pending customer money (credit outstanding) ================= */
+function custKey(name){
+  return String(name||"").replace(/[ً-ٰٟـ]/g,"").replace(/\s+/g," ").trim().toLowerCase();
+}
+function allDaysMap(){
+  var map = {};
+  Object.keys(saved).forEach(function(dt){ map[dt] = saved[dt]; });
+  if (current.date) map[current.date] = current; /* current edits override saved copy */
+  return map;
+}
+function pendingData(until){
+  var map = allDaysMap(), customers = {}, moves = [], unmatchedReceipts = 0;
+  Object.keys(map).sort().forEach(function(dt){
+    if (until && dt > until) return;
+    var day = map[dt];
+    (day.sections.credit||[]).forEach(function(r){
+      var amt = n(r.amount), key = custKey(r.name);
+      if (!key || !amt) return;
+      if (!customers[key]) customers[key] = {name:String(r.name).trim(), credit:0, receipts:0,
+        lastCredit:"", lastReceipt:"", firstCredit:dt};
+      customers[key].credit += amt;
+      if (dt > customers[key].lastCredit) customers[key].lastCredit = dt;
+      moves.push({date:dt, key:key, name:customers[key].name, type:"مبيعات آجل", amount:amt});
+    });
+    (day.sections.receipts||[]).forEach(function(r){
+      var amt = n(r.amount), key = custKey(r.name);
+      if (!key || !amt) return;
+      if (!customers[key]){ unmatchedReceipts += amt;
+        moves.push({date:dt, key:key, name:String(r.name).trim(), type:"سند قبض (غير مرتبط بآجل)", amount:amt});
+        return; }
+      customers[key].receipts += amt;
+      if (dt > customers[key].lastReceipt) customers[key].lastReceipt = dt;
+      moves.push({date:dt, key:key, name:customers[key].name, type:"سند قبض / سداد", amount:amt});
+    });
+  });
+  var list = Object.keys(customers).map(function(k){
+    var c = customers[k]; c.key = k; c.balance = c.credit - c.receipts;
+    c.pending = c.balance > 0.005 ? c.balance : 0;
+    c.overpaid = c.balance < -0.005 ? -c.balance : 0;
+    return c;
+  }).sort(function(a,b){ return b.pending - a.pending || b.credit - a.credit; });
+  return {list:list, moves:moves, unmatchedReceipts:unmatchedReceipts};
+}
+function dateLabel(dt){ var p=String(dt||"").split("-"); return p.length===3 ? p[2]+"/"+p[1]+"/"+p[0] : (dt||"—"); }
+function renderPending(){
+  if (!$("pendingWrap")) return;
+  if (!$("pendingUntil").value) $("pendingUntil").value = current.date;
+  var until = $("pendingUntil").value, q = custKey($("pendingSearch").value);
+  var data = pendingData(until);
+  var shown = data.list.filter(function(c){ return !q || custKey(c.name).indexOf(q) >= 0; });
+  var totPending = 0, totCredit = 0, totReceipts = 0, totOverpaid = 0, owing = 0;
+  data.list.forEach(function(c){ totPending += c.pending; totCredit += c.credit;
+    totReceipts += c.receipts; totOverpaid += c.overpaid; if (c.pending > 0) owing++; });
+  $("pendingTotals").innerHTML =
+    [["إجمالي الأموال المعلقة", totPending], ["إجمالي المبيعات الآجل", totCredit],
+     ["إجمالي السداد (سندات قبض العملاء)", totReceipts],
+     ["أرصدة دائنة / سداد زائد (منفصلة)", totOverpaid],
+     ["سندات قبض غير مرتبطة بعميل آجل", data.unmatchedReceipts],
+     ["عملاء عليهم معلّقة", owing, false]].map(function(s){
+      return '<div class="mstat"><div class="k">'+s[0]+'</div><div class="v num">'+(s[2]===false?s[1]:fmt(s[1]))+'</div></div>';
+    }).join("");
+  if (!shown.length){
+    $("pendingWrap").innerHTML = '<div class="empty">لا توجد مبيعات آجل مسجلة حتى هذا التاريخ.</div>';
+  } else {
+    var html = '<table class="days-table"><thead><tr><th>العميل</th><th>إجمالي الآجل</th>'
+      + '<th>إجمالي السداد</th><th>المعلّقة الآن</th><th class="hide-m">آخر آجل</th><th class="hide-m">آخر سداد</th></tr></thead><tbody>';
+    shown.forEach(function(c){
+      html += '<tr><td><strong>'+escapeAttr(c.name)+'</strong></td>'
+        + '<td class="amt num">'+fmt(c.credit)+'</td><td class="amt num">'+fmt(c.receipts)+'</td>'
+        + '<td>'+(c.pending>0 ? '<span class="pill bad">'+fmt(c.pending)+' ر.س</span>'
+          : c.overpaid>0 ? '<span class="pill ok">دائن '+fmt(c.overpaid)+' ر.س</span>'
+          : '<span class="pill zero">مسدد بالكامل ✓</span>')+'</td>'
+        + '<td class="hide-m">'+dateLabel(c.lastCredit)+'</td><td class="hide-m">'+(c.lastReceipt?dateLabel(c.lastReceipt):"—")+'</td></tr>';
+    });
+    html += '</tbody></table>';
+    $("pendingWrap").innerHTML = html;
+  }
+  var moves = data.moves.filter(function(m){ return !q || custKey(m.name).indexOf(q) >= 0; });
+  if (!moves.length){ $("pendingMovesWrap").innerHTML = '<div class="empty">لا توجد حركات.</div>'; return; }
+  var mh = '<table class="days-table"><thead><tr><th>التاريخ</th><th>العميل</th><th>الحركة</th><th>المبلغ</th></tr></thead><tbody>';
+  moves.slice().reverse().forEach(function(m){
+    mh += '<tr><td>'+dateLabel(m.date)+'</td><td>'+escapeAttr(m.name)+'</td><td>'+m.type+'</td>'
+      + '<td class="amt num">'+fmt(m.amount)+'</td></tr>';
+  });
+  $("pendingMovesWrap").innerHTML = mh + '</tbody></table>';
+}
+$("pendingUntil").addEventListener("change", renderPending);
+$("pendingSearch").addEventListener("input", renderPending);
+
+/* ================= Daily report: total + detailed, print / PDF ================= */
+function dailyReportHTML(dt){
+  var map = allDaysMap(), day = map[dt];
+  if (!day) return '<div class="empty">لا يوجد يوم محفوظ بهذا التاريخ.</div>';
+  var c = calc(day);
+  function table(title, rows){
+    return '<h2>'+title+'</h2><table><tbody>' + rows.map(function(r){
+      return '<tr'+(r[2]?' class="total"':"")+'><td>'+r[0]+'</td><td class="num">'+(typeof r[1]==="number"?fmt(r[1]):r[1])+'</td></tr>';
+    }).join("") + '</tbody></table>';
+  }
+  var html = '<h1>التقرير اليومي — حركة الخزينة فرع المدينة</h1>'
+    + '<div class="c">اليوم: ' + dateLabel(dt) + '</div>';
+  html += table("الإجمالي", [
+    ["رصيد اليوم السابق (الافتتاحي)", c.opening],
+    ["إجمالي المبيعات", c.sales], ["المرتجع", c.returns], ["صافي المبيعات", c.netSales, 1],
+    ["إجمالي موازنات الشبكة (سند صرف نقاط البيع)", c.network],
+    ["مبيعات آجل اليوم", c.sections.credit],
+    ["مقبوضات (سند قبض)", c.sections.receipts],
+    ["إجمالي المدفوعات", c.payments], ["الإيداعات النقدية", c.sections.deposits],
+    ["الصافي الدفتري للخزينة", c.book, 1], ["الرصيد الفعلي للخزينة", c.actual, 1],
+    [c.shortage>0?"النقص":c.surplus>0?"الزيادة":"النقص أو الزيادة", Math.abs(c.diff), 1],
+    ["إجمالي الكاش", c.cash], ["صافي الكاش", c.netCash],
+    ["إجمالي الخزينة من واقع النظام", c.system]
+  ]);
+  html += '<h2>تفصيل نقاط البيع</h2><table><thead><tr><th>النقطة / الكاشير</th><th>المبيعات</th>'
+    + '<th>المرتجع</th><th>الصافي</th><th>الشبكات</th><th>صافي النقدية المفروض</th>'
+    + '<th>المستلم فعلًا</th><th>العجز / الزيادة</th></tr></thead><tbody>';
+  POS_IDS.forEach(function(id){
+    var p = c.pos[id];
+    html += '<tr><td>نقطة '+id+(p.cashier?" — "+escapeAttr(p.cashier):"")+'</td>'
+      + '<td class="num">'+fmt(p.sales)+'</td><td class="num">'+fmt(p.returns)+'</td>'
+      + '<td class="num">'+fmt(p.net)+'</td><td class="num">'+fmt(p.balances)+'</td>'
+      + '<td class="num">'+fmt(p.cashierNet)+'</td>'
+      + '<td class="num">'+(p.hasActualCash?fmt(p.actualCash):"—")+'</td>'
+      + '<td>'+(!p.hasActualCash?"—":p.shortage>0?"عجز "+fmt(p.shortage):p.surplus>0?"زيادة "+fmt(p.surplus):"مطابقة ✓")+'</td></tr>';
+  });
+  html += '</tbody></table>';
+  SECTIONS.forEach(function(s){
+    var rows = (day.sections[s.key]||[]).filter(function(r){ return r.name || n(r.amount); })
+      .map(function(r){ return [escapeAttr(r.name||"—"), n(r.amount)]; });
+    rows.push(["إجمالي " + s.title, c.sections[s.key], 1]);
+    html += table(s.title, rows);
+  });
+  var pend = pendingData(dt), totPend = 0;
+  pend.list.forEach(function(x){ totPend += x.pending; });
+  html += table("الأموال المعلقة عند العملاء حتى هذا اليوم",
+    pend.list.filter(function(x){ return x.pending>0 || x.overpaid>0; }).map(function(x){
+      return [escapeAttr(x.name), x.pending>0 ? x.pending : "دائن " + fmt(x.overpaid)];
+    }).concat([["إجمالي المعلقة", totPend, 1]]));
+  return html;
+}
+function renderDailyReport(){
+  if (!$("dailyReportPreview")) return;
+  if (!$("dailyReportDate").value || !$("dailyReportDate").dataset.manual)
+    $("dailyReportDate").value = current.date;
+  $("dailyReportPreview").innerHTML = dailyReportHTML($("dailyReportDate").value);
+}
+function printDailyReport(){
+  var dt = $("dailyReportDate").value || current.date;
+  $("dailyPrint").innerHTML = dailyReportHTML(dt);
+  document.body.classList.add("print-daily");
+  window.print();
+  setTimeout(function(){ document.body.classList.remove("print-daily"); }, 500);
+}
+$("dailyReportDate").addEventListener("change", function(){
+  this.dataset.manual = "1"; renderDailyReport();
+});
+$("printDailyBtn").addEventListener("click", printDailyReport);
+$("pdfDailyBtn").addEventListener("click", function(){
+  toast("اختر «حفظ كـ PDF» من نافذة الطباعة");
+  printDailyReport();
+});
+window.addEventListener("afterprint", function(){ document.body.classList.remove("print-daily"); });
 
 /* ================= Thermal settlement print (80mm) ================= */
 function printThermal(id){
