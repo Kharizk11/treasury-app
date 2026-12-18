@@ -1076,15 +1076,16 @@ function renderReports(){
     }).join("");
   /* Sales report */
   var cc = calc(current);
-  var monthSales = 0, monthNet = 0, monthReturns = 0, salesDays = 0;
-  rows.forEach(function(r){ monthSales += r.c.sales; monthNet += r.c.netSales; monthReturns += r.c.returns;
-    if (r.c.sales > 0) salesDays++; });
+  var monthSales = 0, monthNet = 0, monthReturns = 0, salesDays = 0, monthCredit = 0;
+  rows.forEach(function(r){ monthSales += r.c.sales + r.c.sections.credit; monthNet += r.c.netSales + r.c.sections.credit; monthReturns += r.c.returns; monthCredit += r.c.sections.credit;
+    if (r.c.sales + r.c.sections.credit > 0) salesDays++; });
+  var todaySales = cc.sales + cc.sections.credit, todayNet = cc.netSales + cc.sections.credit;
   var avg = salesDays ? monthSales / salesDays : 0;
   var avgNet = salesDays ? monthNet / salesDays : 0;
   var dp = current.date.split("-"), mp = month.split("-");
   var todayLabel = dp.length===3 ? dp[2]+"/"+dp[1]+"/"+dp[0] : current.date;
   $("salesReportStats").innerHTML =
-    [["مبيعات اليوم " + todayLabel, cc.sales], ["صافي مبيعات اليوم", cc.netSales],
+    [["مبيعات اليوم " + todayLabel, todaySales], ["صافي مبيعات اليوم", todayNet], ["منها مبيعات آجل اليوم", cc.sections.credit], ["مبيعات آجل الشهر", monthCredit],
      ["إجمالي مبيعات الشهر", monthSales], ["صافي مبيعات الشهر", monthNet],
      ["المتوسط اليومي للشهر", avg], ["متوسط الصافي اليومي", avgNet],
      ["أيام فيها مبيعات", salesDays, false]].map(function(s){
@@ -1093,7 +1094,7 @@ function renderReports(){
   $("salesReportText").value =
     "تقرير مبيعات فرع المدينة\n"
     + "اليوم: " + todayLabel + "\n"
-    + "صافي مبيعات اليوم: " + fmt(cc.netSales) + " ر.س\n"
+    + "صافي مبيعات اليوم: " + fmt(todayNet) + " ر.س\n"
     + "إجمالي مبيعات الشهر: " + fmt(monthSales) + " ر.س\n"
     + "صافي مبيعات الشهر: " + fmt(monthNet) + " ر.س\n"
     + "المتوسط اليومي للشهر: " + fmt(avg) + " ر.س (" + salesDays + " يوم فيه مبيعات)";
@@ -1497,10 +1498,6 @@ $("newDayBtn").addEventListener("click", function(){
   var _pend = clone(current.pending || []); current = blankDay(iso, current.actual); current.pending = _pend; /* inherit pending list like Excel */
   syncHeaderInputs(); renderPOS(); renderSections(); update();
   toast("يوم جديد برصيد افتتاحي = فعلي اليوم السابق");
-  $("reportsBtn").classList.toggle("active", ["diff","sales","daily"].indexOf(name)>=0);
-  if(name==="admin"){ $("settingsScreenBtn").classList.add("active"); }
-  document.querySelectorAll("[data-goto]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-goto")===name); });
-  window.scrollTo({top:0, behavior:"smooth"});
 });
 $("monthInput").addEventListener("change", function(){
   $("reportMonthInput").value = this.value; update();
