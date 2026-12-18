@@ -477,7 +477,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
   <section class="card" id="salesScreen" aria-label="تقرير المبيعات">
     <h2><span class="dot"></span>التقارير</h2><div class="subtabs"><button type="button" data-goto="diff">العجز والزيادة</button><button type="button" data-goto="sales">تقرير المبيعات</button><button type="button" data-goto="daily">طباعة التقرير</button></div>
     <div class="month-grid" id="salesReportStats"></div>
-    <textarea id="salesReportText" readonly aria-label="نص تقرير المبيعات القابل للنسخ"></textarea>
+    <h3 style="margin:18px 0 8px">إجمالي المبيعات كل شهر</h3><div id="monthlySalesWrap" style="overflow-x:auto"></div><textarea id="salesReportText" readonly aria-label="نص تقرير المبيعات القابل للنسخ"></textarea>
     <div class="actions">
       <button class="btn primary" id="copySalesReportBtn" type="button">نسخ تقرير المبيعات</button>
     </div>
@@ -1103,6 +1103,23 @@ function renderReports(){
      ["أيام فيها مبيعات", salesDays, false]].map(function(s){
       return '<div class="mstat"><div class="k">'+escapeAttr(s[0])+'</div><div class="v num">'+(s[2]===false ? s[1] : fmt(s[1]))+'</div></div>';
     }).join("");
+  (function(){
+    var byMonth = {};
+    var all = {}; Object.keys(saved).forEach(function(dt){ all[dt]=saved[dt]; }); all[current.date]=current;
+    Object.keys(all).sort().forEach(function(dt){
+      var m = dt.slice(0,7), c = calc(all[dt]);
+      if (!byMonth[m]) byMonth[m] = {sales:0, net:0, credit:0, days:0};
+      byMonth[m].sales += c.sales + c.sections.credit;
+      byMonth[m].net += c.netSales + c.sections.credit;
+      byMonth[m].credit += c.sections.credit;
+      if (c.sales + c.sections.credit > 0) byMonth[m].days++;
+    });
+    var months = Object.keys(byMonth).sort().reverse();
+    $("monthlySalesWrap").innerHTML = months.length ? '<table class="days-table"><thead><tr><th>الشهر</th><th>إجمالي المبيعات</th><th>الصافي</th><th>منها آجل</th><th>أيام مبيعات</th><th>المتوسط اليومي</th></tr></thead><tbody>'
+      + months.map(function(m){ var b=byMonth[m], pp=m.split("-");
+        return '<tr><td><strong>'+pp[1]+"/"+pp[0]+'</strong></td><td class="amt num">'+fmt(b.sales)+'</td><td class="amt num">'+fmt(b.net)+'</td><td class="amt num">'+fmt(b.credit)+'</td><td class="num">'+b.days+'</td><td class="amt num">'+fmt(b.days?b.sales/b.days:0)+'</td></tr>'; }).join("")
+      + '</tbody></table>' : '<div class="empty">لا توجد شهور محفوظة بعد</div>';
+  })();
   $("salesReportText").value =
     "تقرير مبيعات فرع المدينة\n"
     + "اليوم: " + todayLabel + "\n"
