@@ -297,6 +297,21 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .days-table th{color:var(--muted)}
 #companySel,#branchSel{background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.45);border-radius:10px;padding:6px 10px;font-weight:800;min-height:38px}
 #companySel option,#branchSel option{color:#16232e;background:#fff}
+
+/* chic top bar */
+.hero{position:sticky;top:0;z-index:60;padding:10px 16px;background:linear-gradient(120deg,#081c30,#0d3049 55%,#0e5c46);border-bottom:3px solid var(--gold);box-shadow:0 8px 24px rgba(8,28,48,.35)}
+.hero-inner{gap:10px}
+.hero h1{font-family:Cairo,sans-serif;font-weight:900;letter-spacing:.2px;background:linear-gradient(90deg,#fff,#e6c65c);-webkit-background-clip:text;background-clip:text;color:transparent}
+#userBar{gap:8px;font-size:.82rem}
+#userWho{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);padding:6px 12px;border-radius:999px;color:#fff}
+#syncNote{color:#bfe3d2}
+#companySel,#branchSel{border-radius:999px;padding:7px 14px;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);transition:.2s}
+#companySel:hover,#branchSel:hover{background:rgba(255,255,255,.24)}
+#themeBtn,#logoutBtn{border-radius:999px!important;min-height:38px;padding:6px 14px;font-weight:800;transition:.2s}
+#logoutBtn{background:transparent;border:1.5px solid rgba(255,255,255,.45);color:#fff}
+#logoutBtn:hover,#themeBtn:hover{transform:translateY(-1px);background:rgba(255,255,255,.22)}
+.sheet-tabs{top:0}
+@media(max-width:640px){.hero{padding:8px 10px}.hero h1{font-size:.95rem!important}#syncNote{display:none}}
 </style>
 </head>
 <body class="locked">
