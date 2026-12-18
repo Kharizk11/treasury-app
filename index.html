@@ -334,6 +334,10 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 .hero-inner{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #userBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
 @media(max-width:760px){.hero h1{font-size:1rem}#userWho{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+
+.screen-nav button{font-size:1.35rem;min-width:56px;position:relative}
+.nav-badge{position:absolute;top:2px;inset-inline-end:6px;background:var(--gold);color:#231a00;border-radius:999px;font-size:.65rem;font-weight:900;padding:1px 6px}
+@media(max-width:760px){.screen-nav{justify-content:space-around}.screen-nav button{flex:1}}
 </style>
 </head>
 <body class="locked">
@@ -353,7 +357,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 </div>
 
 <header class="hero">
-  <button type="button" id="themeBtn" aria-label="تبديل الوضع النهاري والليلي">☀️</button>
+  <button type="button" id="themeBtn" aria-label="تبديل الوضع النهاري والليلي" style="display:none">☀️</button>
   <div class="hero-inner">
     <h1 id="heroTitle">حركة الخزينة فرع المدينة</h1>
     <div id="userBar"><select id="companySel" aria-label="الشركة"></select><select id="branchSel" aria-label="الفرع"></select><span id="userWho"></span><span id="syncNote"></span><button class="btn ghost" type="button" id="logoutBtn">تسجيل الخروج</button></div>
@@ -361,13 +365,13 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 </header>
 
 <nav class="screen-nav" aria-label="شاشات التطبيق">
-  <button type="button" class="screen-btn active" id="dayScreenBtn" aria-pressed="true">حركة اليوم</button>
-  <button type="button" class="screen-btn" id="savedScreenBtn" aria-pressed="false">الأيام المحفوظة (<span id="savedCount">0</span>)</button>
-  <button type="button" class="screen-btn" id="reportsBtn" aria-pressed="false">📊 التقارير</button><button type="button" class="screen-btn" id="diffScreenBtn" aria-pressed="false" style="display:none">العجز والزيادة</button>
+  <button type="button" class="screen-btn active" id="dayScreenBtn" aria-pressed="true" title="حركة اليوم" aria-label="حركة اليوم">🏠</button>
+  <button type="button" class="screen-btn" id="savedScreenBtn" aria-pressed="false" title="الأيام المحفوظة" aria-label="الأيام المحفوظة">📅<span id="savedCount" class="nav-badge">0</span></button>
+  <button type="button" class="screen-btn" id="reportsBtn" aria-pressed="false" title="التقارير" aria-label="التقارير">📊</button><button type="button" class="screen-btn" id="diffScreenBtn" aria-pressed="false" style="display:none">العجز والزيادة</button>
   <button type="button" class="screen-btn" id="salesScreenBtn" aria-pressed="false" style="display:none">تقرير المبيعات</button>
   <button type="button" class="screen-btn" id="dailyScreenBtn" aria-pressed="false" style="display:none">طباعة التقرير</button>
-  <button type="button" class="screen-btn" id="pendingScreenBtn" aria-pressed="false">الأموال المعلقة</button>
-  <button type="button" class="screen-btn" id="settingsScreenBtn" aria-pressed="false">⚙️ الإعدادات</button>
+  <button type="button" class="screen-btn" id="pendingScreenBtn" aria-pressed="false" title="الأموال المعلقة" aria-label="الأموال المعلقة">📌</button>
+  <button type="button" class="screen-btn" id="settingsScreenBtn" aria-pressed="false" title="الإعدادات" aria-label="الإعدادات">⚙️</button>
   <button type="button" class="screen-btn" id="adminScreenBtn" aria-pressed="false" style="display:none">الشركات والفروع</button>
 </nav>
 <nav class="sheet-tabs" id="sheetTabs" aria-label="أيام الشهر — تاب لكل يوم"></nav>
