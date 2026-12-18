@@ -40,13 +40,11 @@ input{min-height:40px}
 .num{direction:ltr;unicode-bidi:embed;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* ---------- Hero ---------- */
-.hero{
-  position:relative;overflow:hidden;color:#fff;
-  background:
-    radial-gradient(700px 260px at 85% -60px, rgba(230,198,92,.35), transparent 60%),
-    linear-gradient(135deg,var(--navy) 0%,#0d3049 55%,var(--green) 130%);
-  padding:16px 18px 18px;
-}
+.hero{position:relative;color:#fff;background:linear-gradient(135deg,var(--navy),var(--green));padding:8px 14px}
+.hero-inner{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hero h1{font-size:1.05rem!important}
+#userBar{margin-top:0!important}
+#themeBtn{position:static!important;min-height:34px;padding:4px 12px;margin-inline-start:auto}
 .hero .arches{
   position:absolute;inset:auto 0 0 0;height:36px;opacity:.12;pointer-events:none;
   background:
@@ -211,6 +209,13 @@ body.locked #gate{display:flex}
 body.show-reports .sheet-tabs{display:none}
 body.show-reports main.wrap>*:not(#reportsScreen){display:none}
 body:not(.show-reports) #reportsScreen{display:none}
+body.show-settings .sheet-tabs{display:none}
+body.show-settings main.wrap>*:not(#settingsScreen){display:none}
+body:not(.show-settings) #settingsScreen{display:none}
+.set-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.set-row.one{grid-template-columns:1fr auto}
+.set-row input,.set-row select,.field select{width:100%;border:1.5px solid var(--line);border-radius:11px;background:var(--input);padding:9px 11px;min-height:44px;font-weight:600}
+@media(max-width:560px){.set-row{grid-template-columns:1fr auto}.set-row select{grid-column:1/-1}}
 body.show-pending .sheet-tabs{display:none}
 body.show-pending main.wrap>*:not(#pendingScreen){display:none}
 body:not(.show-pending) #pendingScreen{display:none}
@@ -268,7 +273,6 @@ body:not(.show-pending) #pendingScreen{display:none}
 <div id="gate" role="dialog" aria-label="تسجيل الدخول">
   <form class="gate-card" id="gateForm">
     <h1>حركة الخزينة فرع المدينة</h1>
-    <p class="sub">البيانات محفوظة في قاعدة البيانات، ولا تظهر إلا بعد تسجيل الدخول بحساب مضاف كعضو في الخزينة.</p>
     <div class="gate-err" id="gateErr"></div>
     <div class="field"><label for="gateEmail">البريد الإلكتروني</label>
       <input type="email" id="gateEmail" autocomplete="username" required dir="ltr" style="text-align:left"></div>
@@ -282,30 +286,9 @@ body:not(.show-pending) #pendingScreen{display:none}
 <header class="hero">
   <button type="button" id="themeBtn" aria-label="تبديل الوضع النهاري والليلي">☀️ وضع نهاري</button>
   <div class="hero-inner">
-    <p class="branch">فرع المدينة المنورة</p>
     <h1 id="heroTitle">حركة الخزينة فرع المدينة</h1>
-    <p class="sub">نفس فكرة ملف الإكسيل بالضبط: مبيعات النقاط، الموازنات، المدفوعات، الإيداعات، ومطابقة الرصيد الفعلي.</p>
     <div id="userBar"><span id="userWho"></span><span id="syncNote"></span><button class="btn ghost" type="button" id="logoutBtn">تسجيل الخروج</button></div>
-    <svg class="skyline" viewBox="0 0 320 120" aria-hidden="true" fill="none">
-      <g fill="rgba(255,255,255,.20)">
-        <rect x="150" y="70" width="120" height="50"/>
-        <path d="M150 70 Q210 28 270 70 Z"/>
-        <rect x="204" y="18" width="4" height="26" rx="2"/>
-        <circle cx="206" cy="14" r="5" fill="#e6c65c"/>
-        <rect x="30" y="34" width="14" height="86"/>
-        <path d="M24 40 L37 10 L50 40 Z" fill="#e6c65c"/>
-        <rect x="22" y="58" width="30" height="7" rx="3"/>
-        <rect x="286" y="44" width="12" height="76"/>
-        <path d="M281 50 L292 24 L303 50 Z" fill="#e6c65c"/>
-        <rect x="279" y="66" width="26" height="6" rx="3"/>
-      </g>
-      <g fill="rgba(11,34,57,.55)">
-        <path d="M176 120 v-22 a9 9 0 0 1 18 0 v22 Z"/>
-        <path d="M216 120 v-22 a9 9 0 0 1 18 0 v22 Z"/>
-      </g>
-    </svg>
   </div>
-  <div class="arches"></div>
 </header>
 
 <nav class="screen-nav" aria-label="شاشات التطبيق">
@@ -313,6 +296,7 @@ body:not(.show-pending) #pendingScreen{display:none}
   <button type="button" class="screen-btn" id="savedScreenBtn" aria-pressed="false">الأيام المحفوظة (<span id="savedCount">0</span>)</button>
   <button type="button" class="screen-btn" id="reportsScreenBtn" aria-pressed="false">التقارير</button>
   <button type="button" class="screen-btn" id="pendingScreenBtn" aria-pressed="false">الأموال المعلقة</button>
+  <button type="button" class="screen-btn" id="settingsScreenBtn" aria-pressed="false">الكاشير والنقاط</button>
 </nav>
 <nav class="sheet-tabs" id="sheetTabs" aria-label="أيام الشهر — تاب لكل يوم"></nav>
 <main class="wrap">
@@ -342,7 +326,6 @@ body:not(.show-pending) #pendingScreen{display:none}
       <button class="btn ghost" id="importBtn" type="button">استيراد نسخة</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
-    <p class="saved-note">الأيام المحفوظة تُحفظ في قاعدة البيانات بعد تسجيل الدخول، وتجدها في شاشة «الأيام المحفوظة»، والنسخة الاحتياطية خيار إضافي للنقل أو الاحتفاظ بنسخة خارجية. «يوم جديد» يبدأ برصيد اليوم الفعلي كرصيد افتتاحي لليوم التالي.</p>
   </section>
 
   <!-- KPIs -->
@@ -366,12 +349,10 @@ body:not(.show-pending) #pendingScreen{display:none}
   <section class="grid cols2" aria-label="ملخص الحركة">
     <div class="card">
       <h2><span class="dot"></span>حركة الخزينة</h2>
-      <p class="hint">نفس ترتيب الإكسيل: الوارد − المدفوعات − المرتجع − الإيداع = الصافي.</p>
       <table class="ledger" id="ledgerTable"></table>
     </div>
     <div class="card">
       <h2><span class="dot"></span>ملخص الكاش والنظام</h2>
-      <p class="hint">إجمالي الكاش وصافي الكاش وإجمالي الخزينة من واقع النظام، كما في أسفل ورقة الإكسيل.</p>
       <table class="ledger" id="cashTable"></table>
     </div>
   </section>
@@ -379,7 +360,6 @@ body:not(.show-pending) #pendingScreen{display:none}
   <!-- Saved days + monthly -->
   <section class="card" id="savedScreen" aria-label="الأيام المحفوظة والملخص الشهري">
     <h2><span class="dot"></span>الأيام المحفوظة والملخص الشهري</h2>
-    <p class="hint">النقص والزيادة يُجمعان منفصلين ولا يُخصم أحدهما من الآخر أبدًا.</p>
     <div class="month-picker">
       <label for="monthInput" style="font-weight:700">الشهر:</label>
       <input type="month" id="monthInput" value="2026-12">
@@ -392,7 +372,6 @@ body:not(.show-pending) #pendingScreen{display:none}
   <!-- Reports -->
   <section class="card" id="reportsScreen" aria-label="التقارير">
     <h2><span class="dot"></span>التقارير</h2>
-    <p class="hint">عجز وزيادة كل نقطة بيع باسم الكاشير، من النقدية الفعلية المستلمة مقارنة بصافي نقدية الكاشير. العجز والزيادة يُجمعان منفصلين ولا يُخصم أحدهما من الآخر.</p>
     <div class="month-picker">
       <label for="reportMonthInput" style="font-weight:700">الشهر:</label>
       <input type="month" id="reportMonthInput" value="2026-12">
@@ -405,14 +384,12 @@ body:not(.show-pending) #pendingScreen{display:none}
     <div id="diffReportWrap" style="overflow-x:auto"></div>
     <div class="month-grid" id="diffReportTotals"></div>
     <h2 style="margin-top:26px"><span class="dot"></span>تقرير المبيعات اليومي والشهري</h2>
-    <p class="hint">مبيعات اليوم الحالي، وإجمالي الشهر، والمتوسط اليومي للشهر. النص جاهز للنسخ والإرسال.</p>
     <div class="month-grid" id="salesReportStats"></div>
     <textarea id="salesReportText" readonly aria-label="نص تقرير المبيعات القابل للنسخ"></textarea>
     <div class="actions">
       <button class="btn primary" id="copySalesReportBtn" type="button">نسخ تقرير المبيعات</button>
     </div>
     <h2 style="margin-top:26px"><span class="dot"></span>التقرير اليومي — إجمالي وتفصيلي</h2>
-    <p class="hint">اختر اليوم، ثم اطبعه أو صدّره PDF من نافذة الطباعة (اختر «حفظ كـ PDF»).</p>
     <div class="pending-tools">
       <div class="field"><label for="dailyReportDate">يوم التقرير</label><input type="date" id="dailyReportDate"></div>
       <button class="btn navy" id="printDailyBtn" type="button">🖨 طباعة التقرير اليومي</button>
@@ -424,7 +401,6 @@ body:not(.show-pending) #pendingScreen{display:none}
   <!-- Pending money: the circled Excel list under the day sheet (composition of actual treasury) -->
   <section class="card" id="pendingScreen" aria-label="الأموال المعلقة">
     <h2><span class="dot"></span>الأموال المعلقة</h2>
-    <p class="hint">القائمة المحددة في الإكسيل أسفل ورقة اليوم: بنود معلّقة بأسمائها ومبالغها، ثم رصيد نقطة الصندوق — من غير الرصيد الأخير. عدّل الاسم أو المبلغ أو احذف أو أضف سطرًا كل يوم، واحفظ، واطبع القائمة من زر الطباعة. اليوم الجديد يرث قائمة اليوم السابق مثل الإكسيل.</p>
     <div class="pending-tools">
       <div class="field"><label for="pendingDate">يوم القائمة</label><input type="date" id="pendingDate"></div>
       <div class="field"><label for="pendingSearch">بحث بالاسم</label><input type="search" id="pendingSearch" placeholder="اكتب الاسم"></div>
@@ -438,17 +414,47 @@ body:not(.show-pending) #pendingScreen{display:none}
     </div>
   </section>
 
+  <section class="card" id="settingsScreen" aria-label="الكاشير والنقاط">
+    <h2><span class="dot"></span>الكاشير</h2>
+    <div id="cashierList"></div>
+    <div class="actions"><button class="btn navy" id="addCashierBtn" type="button">+ إضافة كاشير</button></div>
+    <h2 style="margin-top:24px"><span class="dot"></span>نقاط البيع</h2>
+    <div id="pointList"></div>
+    <div class="actions"><button class="btn navy" id="addPointBtn" type="button">+ إضافة نقطة</button></div>
+  </section>
 </main>
 <div id="thermalPrint" aria-hidden="true"></div>
 <div id="dailyPrint" aria-hidden="true"></div>
 
-<footer>حركة الخزينة فرع المدينة — مبنية على ملف الإكسيل اليومي: نقاط 500 / 501 / 502، موازنات الشبكة، ومطابقة الرصيد الفعلي.</footer>
+<footer></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span></div>
 
 <script>
 "use strict";
 /* ================= Data model ================= */
 var POS_IDS = ["500","501","502"];
+var defaultCashiers = {};
+var SETTINGS_KEY = "khazina-settings-v1";
+var settings = {cashiers:[], points:[{id:"500",cashier:""},{id:"501",cashier:""},{id:"502",cashier:""}]};
+try{ var _st = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null"); if (_st && _st.points && _st.points.length) settings = _st; }catch(e){}
+function applySettings(st){
+  if (!st || !Array.isArray(st.points) || !st.points.length) return false;
+  settings = {cashiers:(st.cashiers||[]).map(function(x){return String(x).slice(0,80);}).filter(Boolean),
+    points:st.points.map(function(p){return {id:String(p.id).slice(0,20), cashier:String(p.cashier||"").slice(0,80)};}).filter(function(p){return p.id;})};
+  if (!settings.points.length) return false;
+  POS_IDS = settings.points.map(function(p){return p.id;});
+  defaultCashiers = {};
+  settings.points.forEach(function(p){ defaultCashiers[p.id] = p.cashier || ""; });
+  settings.points.forEach(function(p){ if (p.cashier && settings.cashiers.indexOf(p.cashier) < 0) settings.cashiers.push(p.cashier); });
+  try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }catch(e){}
+  return true;
+}
+function persistSettings(){
+  applySettings(settings);
+  if (current){ current.settings = clone(settings);
+    POS_IDS.forEach(function(id){ if (!current.pos[id]) current.pos[id] = {sales:"",returns:"",balances:["","","",""],cashier:defaultCashiers[id]||"",actualCash:""}; });
+    if (current.date){ saved[current.date] = clone(current); persist(); if (typeof dbUpsertDay === "function") dbUpsertDay(current.date); } }
+}
 var SECTIONS = [
   {key:"company",   title:"مدفوعات الشركات نقدًا", hint:"مدفوعات نقدية للموردين والشركات."},
   {key:"expenses",  title:"المصروفات",             hint:"مصروفات متنوعة، عجز هللات، مياه، مناديل…"},
@@ -463,8 +469,11 @@ var SECTIONS = [
 function blankRows(){ return [{name:"", amount:""}]; }
 /* Default cashier per POS (device setting; each day also stores its own cashier name) */
 var CASHIER_LS_KEY = "khazina-default-cashiers-v1";
-var defaultCashiers = {};
 try{ defaultCashiers = JSON.parse(localStorage.getItem(CASHIER_LS_KEY) || "{}") || {}; }catch(e){ defaultCashiers = {}; }
+if (!localStorage.getItem(SETTINGS_KEY)){
+  settings.points.forEach(function(p){ p.cashier = defaultCashiers[p.id] || ""; if (p.cashier && settings.cashiers.indexOf(p.cashier)<0) settings.cashiers.push(p.cashier); });
+}
+applySettings(settings);
 function saveDefaultCashiers(){ try{ localStorage.setItem(CASHIER_LS_KEY, JSON.stringify(defaultCashiers)); }catch(e){} }
 function deriveDefaultCashiers(){
   var dates = Object.keys(saved).sort();
@@ -477,13 +486,16 @@ function deriveDefaultCashiers(){
     if (any) break;
   }
   saveDefaultCashiers();
+  settings.points.forEach(function(p){ if (!p.cashier) p.cashier = defaultCashiers[p.id] || "";
+    if (p.cashier && settings.cashiers.indexOf(p.cashier) < 0) settings.cashiers.push(p.cashier); });
+  applySettings(settings);
 }
 function blankDay(date, opening){
   var pos = {};
   POS_IDS.forEach(function(id){ pos[id] = {sales:"", returns:"", balances:["","","",""], cashier:defaultCashiers[id]||"", actualCash:""}; });
   var sections = {};
   SECTIONS.forEach(function(s){ sections[s.key] = blankRows(); });
-  return {date:date, opening:(opening==null?"":opening), actual:"", pos:pos, sections:sections, pending:[]};
+  return {date:date, opening:(opening==null?"":opening), actual:"", pos:pos, sections:sections, pending:[], settings:clone(settings)};
 }
 /* Public version: no company data embedded; days are entered/saved on this device only */
 var SEED_DAYS = {};
@@ -530,6 +542,14 @@ function sanitizeDay(dt, d){
     });
     if (!out.sections[sec.key].length) out.sections[sec.key] = blankRows();
   });
+  Object.keys(d.pos || {}).forEach(function(id){
+    if (out.pos[id]) return;
+    var p = d.pos[id] || {};
+    out.pos[id] = {sales:numOrBlank(p.sales), returns:numOrBlank(p.returns),
+      balances:[0,1,2,3].map(function(i){ return numOrBlank((p.balances||[])[i]); }),
+      cashier:String(p.cashier || "").slice(0,80), actualCash:numOrBlank(p.actualCash)};
+  });
+  if (d.settings) out.settings = d.settings;
   out.pending = (Array.isArray(d.pending) ? d.pending : []).slice(0,200).map(function(r){
     var kind = (r && (r.kind === "cash" || r.kind === "balance")) ? r.kind : "pending";
     return {name:String((r && r.name) || "").slice(0,120), amount:numOrBlank(r && r.amount), kind:kind};
@@ -557,7 +577,7 @@ function calc(day){
   var c = {pos:{}, sections:{}};
   c.sales = 0; c.returns = 0; c.netSales = 0; c.network = 0;
   POS_IDS.forEach(function(id){
-    var p = day.pos[id];
+    var p = day.pos[id] || {sales:"",returns:"",balances:["","","",""],cashier:"",actualCash:""};
     var sales = n(p.sales), ret = n(p.returns), net = sales - ret;
     var bal = p.balances.reduce(function(s,b){ return s + n(b); }, 0);
     var cashierNet = net - bal;
@@ -597,6 +617,13 @@ function calc(day){
 }
 
 /* ================= Rendering ================= */
+function cashierOptions(selected){
+  var names = settings.cashiers.slice();
+  if (selected && names.indexOf(selected) < 0) names.push(selected);
+  return '<option value="">— اختر الكاشير —</option>' + names.map(function(nm){
+    return '<option value="'+escapeAttr(nm)+'"'+(nm===selected?" selected":"")+'>'+escapeAttr(nm)+'</option>';
+  }).join("");
+}
 function renderPOS(){
   var html = "";
   POS_IDS.forEach(function(id){
@@ -617,10 +644,8 @@ function renderPOS(){
     }
     html += '</div></div>'
       + '<div class="pos-fields" style="margin-top:12px">'
-      +   '<div class="field"><label for="cashier'+id+'">اسم الكاشير (هذا اليوم)</label>'
-      +   '<input type="text" id="cashier'+id+'" data-pos="'+id+'" data-cashier="1" value="'+escapeAttr(p.cashier||"")+'" placeholder="اسم الكاشير"></div>'
-      +   '<div class="field"><label for="defCashier'+id+'">الكاشير الافتراضي لنقطة '+id+'</label>'
-      +   '<input type="text" id="defCashier'+id+'" data-pos="'+id+'" data-defcashier="1" value="'+escapeAttr(defaultCashiers[id]||"")+'" placeholder="الافتراضي"></div>'
+      +   '<div class="field"><label for="cashier'+id+'">الكاشير (هذا اليوم)</label>'
+      +   '<select id="cashier'+id+'" data-pos="'+id+'" data-cashier="1">' + cashierOptions(p.cashier || defaultCashiers[id] || "") + '</select></div>'
       +   '<div class="field"><label for="actualCash'+id+'">النقدية الفعلية المستلمة (ر.س)</label>'
       +   '<input type="number" step="0.01" inputmode="decimal" class="num" style="text-align:left" id="actualCash'+id+'" data-pos="'+id+'" data-actualcash="1" value="'+escapeAttr(p.actualCash)+'" placeholder="المعدود فعلًا"></div>'
       + '</div>'
@@ -630,20 +655,12 @@ function renderPOS(){
       + '</div>';
   });
   $("posGrid").innerHTML = html;
-  $("posGrid").querySelectorAll("input[data-pos]").forEach(function(inp){
+  $("posGrid").querySelectorAll("input[data-pos],select[data-pos]").forEach(function(inp){
     inp.addEventListener("input", function(){
       var id = inp.getAttribute("data-pos");
       if (inp.hasAttribute("data-bal")) current.pos[id].balances[+inp.getAttribute("data-bal")] = inp.value;
       else if (inp.hasAttribute("data-cashier")) current.pos[id].cashier = inp.value;
       else if (inp.hasAttribute("data-actualcash")) current.pos[id].actualCash = inp.value;
-      else if (inp.hasAttribute("data-defcashier")){
-        var oldDef = defaultCashiers[id] || "";
-        defaultCashiers[id] = inp.value; saveDefaultCashiers();
-        if (!current.pos[id].cashier || current.pos[id].cashier === oldDef){
-          current.pos[id].cashier = inp.value;
-          var ci = $("cashier"+id); if (ci) ci.value = inp.value;
-        }
-      }
       else if (inp.hasAttribute("data-f")) current.pos[id][inp.getAttribute("data-f")] = inp.value;
       update();
     });
@@ -655,7 +672,7 @@ function renderPOS(){
 
 function sectionCard(s){
   var html = '<div class="card" style="margin-bottom:0"'+(s.key==="credit"?' id="creditCard"':'')+'><h2><span class="dot"></span>'+s.title+'</h2>'
-      + '<p class="hint">'+s.hint+'</p><div class="rows" id="rows-'+s.key+'">';
+      + '<div class="rows" id="rows-'+s.key+'">';
     current.sections[s.key].forEach(function(r, idx){
       html += '<div class="row">'
         + '<input type="text" placeholder="البيان" aria-label="بيان '+s.title+'" data-sec="'+s.key+'" data-idx="'+idx+'" data-f="name" value="'+escapeAttr(r.name)+'">'
@@ -711,8 +728,8 @@ function update(){
   /* hero date */
   var d = current.date ? current.date.split("-") : [];
   $("heroTitle").textContent = d.length===3
-    ? "حركة الخزينة فرع المدينة ليوم " + d[2] + "/" + d[1] + "/" + d[0]
-    : "حركة الخزينة فرع المدينة";
+    ? "حركة الخزينة — " + d[2] + "/" + d[1] + "/" + d[0]
+    : "حركة الخزينة";
   /* KPIs */
   $("kNetSales").textContent = fmt(c.netSales);
   $("kNetwork").textContent  = fmt(c.network);
@@ -783,27 +800,106 @@ function update(){
 
 
 function showScreen(name){
-  var savedView = name === "saved", reportsView = name === "reports", pendingView = name === "pending";
+  var savedView = name === "saved", reportsView = name === "reports", pendingView = name === "pending", settingsView = name === "settings";
   document.body.classList.toggle("show-saved", savedView);
   document.body.classList.toggle("show-reports", reportsView);
   document.body.classList.toggle("show-pending", pendingView);
-  $("dayScreenBtn").classList.toggle("active", !savedView && !reportsView && !pendingView);
+  document.body.classList.toggle("show-settings", settingsView);
+  $("dayScreenBtn").classList.toggle("active", !savedView && !reportsView && !pendingView && !settingsView);
   $("savedScreenBtn").classList.toggle("active", savedView);
   $("reportsScreenBtn").classList.toggle("active", reportsView);
   $("pendingScreenBtn").classList.toggle("active", pendingView);
-  $("dayScreenBtn").setAttribute("aria-pressed", String(!savedView && !reportsView && !pendingView));
+  $("settingsScreenBtn").classList.toggle("active", settingsView);
+  $("dayScreenBtn").setAttribute("aria-pressed", String(!savedView && !reportsView && !pendingView && !settingsView));
   $("savedScreenBtn").setAttribute("aria-pressed", String(savedView));
   $("reportsScreenBtn").setAttribute("aria-pressed", String(reportsView));
   $("pendingScreenBtn").setAttribute("aria-pressed", String(pendingView));
+  $("settingsScreenBtn").setAttribute("aria-pressed", String(settingsView));
   if (savedView) renderDays();
   if (reportsView){ renderReports(); renderDailyReport(); }
   if (pendingView){ $("pendingDate").value = current.date; renderPending(); }
+  if (settingsView) renderSettings();
   window.scrollTo({top:0, behavior:"smooth"});
 }
 $("dayScreenBtn").addEventListener("click", function(){ showScreen("day"); });
 $("savedScreenBtn").addEventListener("click", function(){ showScreen("saved"); });
 $("reportsScreenBtn").addEventListener("click", function(){ showScreen("reports"); });
 $("pendingScreenBtn").addEventListener("click", function(){ showScreen("pending"); });
+$("settingsScreenBtn").addEventListener("click", function(){ showScreen("settings"); });
+
+/* ================= Cashiers & points ================= */
+function renderSettings(){
+  $("cashierList").innerHTML = settings.cashiers.length ? settings.cashiers.map(function(nm,i){
+    return '<div class="set-row one"><input type="text" value="'+escapeAttr(nm)+'" data-cashier-name="'+i+'" aria-label="اسم الكاشير">'
+      + '<button type="button" class="mini-btn danger" data-cashier-del="'+i+'">حذف</button></div>';
+  }).join("") : '<div class="empty">لا يوجد كاشير بعد</div>';
+  $("pointList").innerHTML = settings.points.map(function(p,i){
+    return '<div class="set-row"><input type="text" value="'+escapeAttr(p.id)+'" data-point-id="'+i+'" aria-label="رقم النقطة" placeholder="رقم النقطة">'
+      + '<select data-point-cashier="'+i+'" aria-label="كاشير النقطة">' + cashierOptions(p.cashier) + '</select>'
+      + '<button type="button" class="mini-btn danger" data-point-del="'+i+'">حذف</button></div>';
+  }).join("");
+  $("cashierList").querySelectorAll("[data-cashier-name]").forEach(function(inp){
+    inp.addEventListener("change", function(){
+      var i = +inp.getAttribute("data-cashier-name"), old = settings.cashiers[i], nm = inp.value.trim();
+      if (!nm){ inp.value = old; return; }
+      settings.cashiers[i] = nm;
+      settings.points.forEach(function(p){ if (p.cashier === old) p.cashier = nm; });
+      POS_IDS.forEach(function(id){ if (current.pos[id] && current.pos[id].cashier === old) current.pos[id].cashier = nm; });
+      persistSettings(); renderSettings(); renderPOS(); renderSections(); update(); toast("تم تعديل الكاشير ✓");
+    });
+  });
+  $("cashierList").querySelectorAll("[data-cashier-del]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var i = +btn.getAttribute("data-cashier-del"), nm = settings.cashiers[i];
+      if (!confirm("حذف الكاشير " + nm + "؟")) return;
+      settings.cashiers.splice(i,1);
+      settings.points.forEach(function(p){ if (p.cashier === nm) p.cashier = ""; });
+      persistSettings(); renderSettings(); renderPOS(); renderSections(); update(); toast("تم حذف الكاشير");
+    });
+  });
+  $("pointList").querySelectorAll("[data-point-id]").forEach(function(inp){
+    inp.addEventListener("change", function(){
+      var i = +inp.getAttribute("data-point-id"), old = settings.points[i].id, id = inp.value.trim();
+      if (!id || (id !== old && POS_IDS.indexOf(id) >= 0)){ inp.value = old; toast("رقم النقطة مستخدم أو فارغ"); return; }
+      settings.points[i].id = id;
+      if (current.pos[old] && !current.pos[id]) current.pos[id] = current.pos[old];
+      persistSettings(); renderSettings(); renderPOS(); renderSections(); update(); toast("تم تعديل النقطة ✓");
+    });
+  });
+  $("pointList").querySelectorAll("[data-point-cashier]").forEach(function(sel){
+    sel.addEventListener("change", function(){
+      var i = +sel.getAttribute("data-point-cashier");
+      settings.points[i].cashier = sel.value;
+      var id = settings.points[i].id;
+      if (current.pos[id]) current.pos[id].cashier = sel.value;
+      persistSettings(); renderPOS(); renderSections(); update(); toast("تم ربط الكاشير بالنقطة ✓");
+    });
+  });
+  $("pointList").querySelectorAll("[data-point-del]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (settings.points.length <= 1){ toast("لازم نقطة واحدة على الأقل"); return; }
+      var i = +btn.getAttribute("data-point-del");
+      if (!confirm("حذف نقطة " + settings.points[i].id + "؟")) return;
+      settings.points.splice(i,1);
+      persistSettings(); renderSettings(); renderPOS(); renderSections(); update(); toast("تم حذف النقطة");
+    });
+  });
+}
+$("addCashierBtn").addEventListener("click", function(){
+  var nm = prompt("اسم الكاشير الجديد");
+  if (!nm || !nm.trim()) return;
+  nm = nm.trim();
+  if (settings.cashiers.indexOf(nm) < 0) settings.cashiers.push(nm);
+  persistSettings(); renderSettings(); renderPOS(); renderSections(); update(); toast("تمت إضافة الكاشير ✓");
+});
+$("addPointBtn").addEventListener("click", function(){
+  var id = prompt("رقم النقطة الجديدة");
+  if (!id || !id.trim()) return;
+  id = id.trim();
+  if (POS_IDS.indexOf(id) >= 0){ toast("النقطة موجودة"); return; }
+  settings.points.push({id:id, cashier:""});
+  persistSettings(); renderSettings(); renderPOS(); renderSections(); update(); toast("تمت إضافة نقطة " + id + " ✓");
+});
 
 /* ================= Reports ================= */
 var reportFilter = "all";
@@ -1354,7 +1450,7 @@ $("monthCsvBtn").addEventListener("click", function(){
 });
 $("exportBtn").addEventListener("click", function(){
   saved[current.date] = clone(current); persist();
-  download("khazina-backup.json", JSON.stringify({app:"khazina-madinah", days:saved}, null, 2), "application/json");
+  download("khazina-backup.json", JSON.stringify({app:"khazina-madinah", settings:settings, days:saved}, null, 2), "application/json");
   update();
   toast("تم تنزيل النسخة الاحتياطية");
 });
@@ -1367,6 +1463,7 @@ $("importFile").addEventListener("change", function(){
     try{
       var data = JSON.parse(reader.result);
       var days = data.days || data;
+      if (data.settings) applySettings(data.settings);
       var count = 0;
       Object.keys(days).forEach(function(dt){
         var d = sanitizeDay(dt, days[dt]);
@@ -1443,7 +1540,11 @@ function dbLoadDays(){
   return sbFetch("/rest/v1/treasury_days?branch=eq.madinah&select=day,data&order=day.asc")
     .then(function(rows){
       saved = {};
-      (rows || []).forEach(function(r){ var d = sanitizeDay(r.day, r.data); if (d) saved[r.day] = d; });
+      var latestSettings = null;
+      (rows || []).forEach(function(r){ if (r.data && r.data.settings) latestSettings = r.data.settings;
+        var d = sanitizeDay(r.day, r.data); if (d) saved[r.day] = d; });
+      if (latestSettings) applySettings(latestSettings);
+      Object.keys(saved).forEach(function(dt){ saved[dt] = sanitizeDay(dt, saved[dt]); });
       persist(); deriveDefaultCashiers();
       var dates = Object.keys(saved).sort();
       current = dates.length ? clone(saved[dates[dates.length-1]]) : sampleDay();
