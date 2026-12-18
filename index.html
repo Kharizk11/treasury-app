@@ -424,7 +424,7 @@ body:not(.show-pending) #pendingScreen{display:none}
   <!-- Pending money: the circled Excel list under the day sheet (composition of actual treasury) -->
   <section class="card" id="pendingScreen" aria-label="الأموال المعلقة">
     <h2><span class="dot"></span>الأموال المعلقة</h2>
-    <p class="hint">القائمة المحددة في الإكسيل أسفل ورقة اليوم: بنود معلّقة بأسمائها ومبالغها، ثم رصيد نقطة الصندوق، ثم الرصيد — ومجموعها هو الموجود فعلًا بالخزينة. عدّل الاسم أو المبلغ أو احذف أو أضف سطرًا؛ التعديل يتحفظ مع اليوم في قاعدة البيانات. اليوم الجديد يرث قائمة اليوم السابق مثل الإكسيل.</p>
+    <p class="hint">القائمة المحددة في الإكسيل أسفل ورقة اليوم: بنود معلّقة بأسمائها ومبالغها، ثم رصيد نقطة الصندوق — من غير الرصيد الأخير. عدّل الاسم أو المبلغ أو احذف أو أضف سطرًا كل يوم، واحفظ، واطبع القائمة من زر الطباعة. اليوم الجديد يرث قائمة اليوم السابق مثل الإكسيل.</p>
     <div class="pending-tools">
       <div class="field"><label for="pendingDate">يوم القائمة</label><input type="date" id="pendingDate"></div>
       <div class="field"><label for="pendingSearch">بحث بالاسم</label><input type="search" id="pendingSearch" placeholder="اكتب الاسم"></div>
@@ -434,6 +434,7 @@ body:not(.show-pending) #pendingScreen{display:none}
     <div class="actions">
       <button class="btn navy" id="pendingAddBtn" type="button">+ إضافة بند معلّق</button>
       <button class="btn primary" id="pendingSaveBtn" type="button">حفظ القائمة</button>
+      <button class="btn navy" id="pendingPrintBtn" type="button">🖨 طباعة المعلقة</button>
     </div>
   </section>
 
@@ -941,10 +942,7 @@ function renderPending(){
   $("pendingTotals").innerHTML =
     [["إجمالي البنود المعلقة ("+t.count+" بند)", t.pending],
      ["رصيد نقطة الصندوق", t.cash],
-     ["الرصيد", t.balance],
-     ["الإجمالي (الموجود فعلًا بالخزينة)", t.total],
-     ["الرصيد الفعلي المسجل لليوم", actual],
-     ["الفرق عن الفعلي المسجل", diff]].map(function(x){
+     ["إجمالي المعلقة", t.pending + t.cash]].map(function(x){
       return '<div class="mstat"><div class="k">'+x[0]+'</div><div class="v num">'+fmt(x[1])+'</div></div>';
     }).join("");
   if (!(day.pending||[]).length){
@@ -953,6 +951,7 @@ function renderPending(){
   }
   var html = "";
   day.pending.forEach(function(r, idx){
+    if (r.kind === "balance") return; /* الرصيد الأخير لا يظهر في المعلقة */
     if (q && custKey(r.name).indexOf(q) < 0) return;
     html += '<div class="pend-row'+(r.kind!=="pending"?" balance":"")+'">'
       + '<input type="text" placeholder="البيان" aria-label="بيان البند المعلّق" data-pend="'+idx+'" data-pf="name" value="'+escapeAttr(r.name)+'">'
@@ -968,8 +967,7 @@ function renderPending(){
       var tt = pendingTotalsOf(d), act = n(d.actual);
       $("pendingTotals").innerHTML =
         [["إجمالي البنود المعلقة ("+tt.count+" بند)", tt.pending],["رصيد نقطة الصندوق", tt.cash],
-         ["الرصيد", tt.balance],["الإجمالي (الموجود فعلًا بالخزينة)", tt.total],
-         ["الرصيد الفعلي المسجل لليوم", act],["الفرق عن الفعلي المسجل", tt.total-act]].map(function(x){
+         ["إجمالي المعلقة", tt.pending + tt.cash]].map(function(x){
           return '<div class="mstat"><div class="k">'+x[0]+'</div><div class="v num">'+fmt(x[1])+'</div></div>';
         }).join("");
     });
@@ -1005,6 +1003,20 @@ $("pendingAddBtn").addEventListener("click", function(){
   if (inputs[pos]) inputs[pos].focus();
 });
 $("pendingSaveBtn").addEventListener("click", savePending);
+function printPending(){
+  var day = pendingDay(), t = pendingTotalsOf(day);
+  var rows = (day.pending||[]).filter(function(r){ return r.kind !== "balance" && (r.name || n(r.amount)); })
+    .map(function(r){ return '<tr><td>'+escapeAttr(r.name||"—")+'</td><td class="num">'+fmt(n(r.amount))+'</td></tr>'; }).join("");
+  $("dailyPrint").innerHTML = '<h1>الأموال المعلقة — حركة الخزينة فرع المدينة</h1>'
+    + '<div class="c">اليوم: ' + dateLabel(day.date) + '</div>'
+    + '<table><tbody>' + rows
+    + '<tr class="total"><td>إجمالي المعلقة</td><td class="num">' + fmt(t.pending + t.cash) + '</td></tr>'
+    + '</tbody></table>';
+  document.body.classList.add("print-daily");
+  window.print();
+  setTimeout(function(){ document.body.classList.remove("print-daily"); }, 500);
+}
+$("pendingPrintBtn").addEventListener("click", printPending);
 
 /* ================= Daily report: total + detailed, print / PDF ================= */
 function dailyReportHTML(dt){
@@ -1051,10 +1063,9 @@ function dailyReportHTML(dt){
   });
   var pt = pendingTotalsOf(day);
   html += table("الأموال المعلقة — قائمة الإكسيل لهذا اليوم",
-    (day.pending||[]).filter(function(r){ return r.name || n(r.amount); })
+    (day.pending||[]).filter(function(r){ return r.kind !== "balance" && (r.name || n(r.amount)); })
       .map(function(r){ return [escapeAttr(r.name||"—"), n(r.amount)]; })
-      .concat([["إجمالي البنود المعلقة", pt.pending, 1],
-               ["الإجمالي مع رصيد النقطة والرصيد (الموجود فعلًا بالخزينة)", pt.total, 1]]));
+      .concat([["إجمالي المعلقة", pt.pending + pt.cash, 1]]));
   return html;
 }
 function renderDailyReport(){
