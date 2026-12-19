@@ -223,6 +223,24 @@ body:not(.show-settings) #settingsScreen{display:none}
 .set-row.one{grid-template-columns:1fr auto}
 .set-row input,.set-row select,.field select{width:100%;border:1.5px solid var(--line);border-radius:11px;background:var(--input);padding:9px 11px;min-height:44px;font-weight:600}
 @media(max-width:560px){.set-row{grid-template-columns:1fr auto}.set-row select{grid-column:1/-1}}
+body.show-vouchers .sheet-tabs{display:none}
+body.show-vouchers main.wrap>*:not(#vouchersScreen){display:none}
+body:not(.show-vouchers) #vouchersScreen{display:none}
+.vch-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.vch-table th,.vch-table td{border:1px solid var(--line);padding:6px 8px;text-align:right;vertical-align:top}
+.vch-table th{background:var(--soft)}
+.vch-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+.vch-form .field input,.vch-form .field select,.vch-form .field textarea{width:100%}
+#voucherPrint{display:none}
+@media print{
+  body.print-voucher .hero,body.print-voucher .screen-nav,body.print-voucher .sheet-tabs,body.print-voucher main,body.print-voucher footer,body.print-voucher .toast{display:none!important}
+  body.print-voucher #voucherPrint{display:block!important;color:#000;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:14px;line-height:1.9}
+  #voucherPrint .box{border:2px solid #123a5f;padding:22px}
+  #voucherPrint h1{text-align:center;margin:0} #voucherPrint .c{text-align:center}
+  #voucherPrint table{width:100%;border-collapse:collapse} #voucherPrint td{border:1px solid #999;padding:7px 10px}
+  #voucherPrint .sig{display:flex;justify-content:space-between;margin-top:44px;text-align:center}
+  @page{size:A4;margin:14mm}
+}
 body.show-pending .sheet-tabs{display:none}
 body.show-pending main.wrap>*:not(#pendingScreen){display:none}
 body:not(.show-pending) #pendingScreen{display:none}
@@ -241,7 +259,7 @@ body:not(.show-pending) #pendingScreen{display:none}
 #dailyReportPreview th,#dailyReportPreview td{border:1px solid var(--line);padding:6px 8px;text-align:right}
 #dailyReportPreview td:last-child,#dailyReportPreview th:last-child{text-align:left}
 #dailyReportPreview tr.total td{font-weight:900;background:var(--soft)}
-@media print{.screen-nav,#savedScreen,#diffScreen,#salesScreen,#dailyScreen,#pendingScreen,#settingsScreen,#adminScreen{display:none!important}}
+@media print{.screen-nav,#savedScreen,#diffScreen,#salesScreen,#dailyScreen,#pendingScreen,#settingsScreen,#adminScreen,#vouchersScreen{display:none!important}}
 @media print{
   body.print-daily .hero,body.print-daily .screen-nav,body.print-daily .sheet-tabs,body.print-daily main,body.print-daily footer,body.print-daily .toast{display:none!important}
   body.print-daily #dailyPrint{display:block!important;color:#000;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:12px;line-height:1.65}
@@ -469,6 +487,7 @@ section[aria-label="ملخص الحركة"]{display:none!important}
   <button type="button" class="screen-btn" id="salesScreenBtn" aria-pressed="false" style="display:none">تقرير المبيعات</button>
   <button type="button" class="screen-btn" id="dailyScreenBtn" aria-pressed="false" style="display:none">طباعة التقرير</button>
   <button type="button" class="screen-btn" id="pendingScreenBtn" aria-pressed="false" title="الأموال المعلقة" aria-label="الأموال المعلقة"><svg class="licon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 7 3 3H7l3-3z"/><path d="M12 14v7"/></svg><span>المعلقة</span></button>
+  <button type="button" class="screen-btn" id="vouchersScreenBtn" aria-pressed="false" title="سندات القبض والصرف" aria-label="السندات"><svg class="licon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6"/></svg><span>السندات</span></button>
   <button type="button" class="screen-btn" id="settingsScreenBtn" aria-pressed="false" title="الإعدادات" aria-label="الإعدادات"><svg class="licon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg><span>الإعدادات</span></button>
   <button type="button" class="screen-btn" id="adminScreenBtn" aria-pressed="false" style="display:none">الشركات والفروع</button>
 </nav>
@@ -594,6 +613,17 @@ section[aria-label="ملخص الحركة"]{display:none!important}
     </div>
   </section>
 
+  <section class="card" id="vouchersScreen" aria-label="سندات القبض والصرف">
+    <h2><span class="dot"></span>سندات القبض والصرف — <span id="vchDayLabel"></span></h2>
+    <p style="color:var(--muted);margin:4px 0">سندات مولّدة من حركات اليوم للتوثيق فقط (لا ازدواج)، والسند اليدوي المعتمد نقدًا يدخل حسابات اليوم. سندات الشبكة/التحويل توثيقية ولا تغيّر كاش الخزينة.</p>
+    <div class="actions">
+      <button class="btn primary" id="newReceiptBtn" type="button">+ سند قبض</button>
+      <button class="btn gold" id="newPaymentBtn" type="button">+ سند صرف</button>
+    </div>
+    <div id="voucherFormWrap"></div>
+    <div id="vouchersWrap" style="overflow-x:auto;margin-top:12px"></div>
+  </section>
+
   <section class="card" id="settingsScreen" aria-label="الإعدادات">
     <h2><span class="dot"></span><svg class="licon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg> الإعدادات</h2><div class="subtabs"><button type="button" data-goto="settings">الكاشير والنقاط</button><button type="button" data-goto="admin">الشركات والفروع</button></div><h2 style="margin-top:18px"><span class="dot"></span>الكاشير</h2>
     <div id="cashierList"></div>
@@ -612,6 +642,7 @@ section[aria-label="ملخص الحركة"]{display:none!important}
 </main>
 <div id="thermalPrint" aria-hidden="true"></div>
 <div id="dailyPrint" aria-hidden="true"></div>
+<div id="voucherPrint" aria-hidden="true"></div>
 
 <footer></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span></div>
@@ -682,7 +713,7 @@ function blankDay(date, opening){
   POS_IDS.forEach(function(id){ pos[id] = {sales:"", returns:"", balances:["","","",""], cashier:defaultCashiers[id]||"", actualCash:""}; });
   var sections = {};
   SECTIONS.forEach(function(s){ sections[s.key] = blankRows(); });
-  return {date:date, opening:(opening==null?"":opening), actual:"", pos:pos, sections:sections, pending:[], settings:clone(settings), approved:false};
+  return {date:date, opening:(opening==null?"":opening), actual:"", pos:pos, sections:sections, pending:[], vouchers:[], settings:clone(settings), approved:false};
 }
 /* Public version: no company data embedded; days are entered/saved on this device only */
 var SEED_DAYS = {};
@@ -736,6 +767,18 @@ function sanitizeDay(dt, d){
       balances:[0,1,2,3].map(function(i){ return numOrBlank((p.balances||[])[i]); }),
       cashier:String(p.cashier || "").slice(0,80), actualCash:numOrBlank(p.actualCash)};
   });
+  out.vouchers = (Array.isArray(d.vouchers) ? d.vouchers : []).slice(0,500).map(function(v){
+    v = v || {};
+    return {id:String(v.id||"").slice(0,40), no:String(v.no||"").slice(0,40),
+      type:(v.type==="payment"?"payment":"receipt"),
+      date:String(v.date||dt).slice(0,10), party:String(v.party||"").slice(0,120),
+      partyKind:String(v.partyKind||"جهة").slice(0,30), desc:String(v.desc||"").slice(0,300),
+      method:(["نقدي","شبكة","تحويل"].indexOf(v.method)>=0?v.method:"نقدي"),
+      category:String(v.category||"receipts").slice(0,30), amount:numOrBlank(v.amount),
+      status:(["draft","approved","cancelled"].indexOf(v.status)>=0?v.status:"draft"),
+      notes:String(v.notes||"").slice(0,300), createdBy:String(v.createdBy||"").slice(0,120),
+      cancelReason:String(v.cancelReason||"").slice(0,300)};
+  }).filter(function(v){ return v.id && v.no; });
   if (d.settings) out.settings = d.settings;
   out.approved = !!d.approved;
   out.pending = (Array.isArray(d.pending) ? d.pending : []).slice(0,200).map(function(r){
@@ -760,6 +803,82 @@ function fmt(v){
   return v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 }
 function $(id){ return document.getElementById(id); }
+
+/* ================= Vouchers (سندات قبض وصرف) =================
+   اليدوي المعتمد نقدًا فقط يدخل الحسابات؛ المولّد من بنود اليوم توثيقي بلا أثر. */
+function voucherTotals(day){
+  var t = {receipts:0, payments:0, bySection:{}};
+  (day.vouchers||[]).forEach(function(v){
+    if (!v || v.status !== "approved" || v.method !== "نقدي") return;
+    var amt = r2(Math.max(0, n(v.amount))); if (!amt) return;
+    var key = v.type === "receipt" ? "receipts"
+      : (["company","expenses","salaries","advances","deposits"].indexOf(v.category)>=0 ? v.category : "expenses");
+    t.bySection[key] = r2((t.bySection[key]||0) + amt);
+    if (v.type === "receipt") t.receipts = r2(t.receipts + amt);
+    else t.payments = r2(t.payments + amt);
+  });
+  return t;
+}
+function nextVoucherNo(day, type){
+  var prefix = type === "receipt" ? "RV" : "PV";
+  var max = 0;
+  (day.vouchers||[]).forEach(function(v){
+    if (v.type !== type) return;
+    var m = /-(\d+)$/.exec(v.no||""); if (m) max = Math.max(max, parseInt(m[1],10));
+  });
+  return prefix + "-" + String(day.date||"").replace(/-/g,"") + "-" + String(max+1).padStart(3,"0");
+}
+function generatedVouchers(day){
+  var map = [
+    ["receipts","receipt","نقدي","مقبوضات"],["transfers","receipt","تحويل","تحويلات العملاء"],
+    ["company","payment","نقدي","مدفوعات الموردين"],["expenses","payment","نقدي","المصروفات"],
+    ["salaries","payment","نقدي","المرتبات"],["advances","payment","نقدي","السلف"],
+    ["deposits","payment","نقدي","الإيداعات النقدية"]];
+  var out = [], seq = {receipt:0, payment:0};
+  map.forEach(function(m){
+    (day.sections[m[0]]||[]).forEach(function(r){
+      if (!n(r.amount)) return;
+      seq[m[1]]++;
+      out.push({id:"gen-"+m[0]+"-"+seq[m[1]], generated:true,
+        no:(m[1]==="receipt"?"RV":"PV")+"-"+String(day.date||"").replace(/-/g,"")+"-G"+String(seq[m[1]]).padStart(2,"0"),
+        type:m[1], date:day.date, party:String(r.name||m[3]), partyKind:m[3],
+        desc:m[3], method:m[2], category:m[0], amount:r2(n(r.amount)),
+        status:"approved", notes:"مولّد من حركات اليوم", createdBy:"النظام", cancelReason:""});
+    });
+  });
+  return out;
+}
+function amountWords(amount){
+  var ones=["","واحد","اثنان","ثلاثة","أربعة","خمسة","ستة","سبعة","ثمانية","تسعة","عشرة","أحد عشر","اثنا عشر","ثلاثة عشر","أربعة عشر","خمسة عشر","ستة عشر","سبعة عشر","ثمانية عشر","تسعة عشر"];
+  var tens=["","","عشرون","ثلاثون","أربعون","خمسون","ستون","سبعون","ثمانون","تسعون"];
+  var hundreds=["","مائة","مائتان","ثلاثمائة","أربعمائة","خمسمائة","ستمائة","سبعمائة","ثمانمائة","تسعمائة"];
+  function under1000(x){
+    var parts=[], h=Math.floor(x/100), rest=x%100;
+    if (h) parts.push(hundreds[h]);
+    if (rest){
+      if (rest<20) parts.push(ones[rest]);
+      else { var u=rest%10, t=Math.floor(rest/10); parts.push(u ? ones[u]+" و"+tens[t] : tens[t]); }
+    }
+    return parts.join(" و");
+  }
+  function scale(x, one, two, few, many){
+    if (!x) return "";
+    if (x===1) return one; if (x===2) return two;
+    if (x>=3 && x<=10) return under1000(x)+" "+few;
+    return under1000(x)+" "+many;
+  }
+  var total = r2(Math.max(0, n(amount)));
+  var riyals = Math.floor(total), halalas = Math.round((total-riyals)*100);
+  var parts = [];
+  var millions = Math.floor(riyals/1000000), thousands = Math.floor((riyals%1000000)/1000), rest = riyals%1000;
+  if (millions) parts.push(scale(millions,"مليون","مليونان","ملايين","مليونًا"));
+  if (thousands) parts.push(scale(thousands,"ألف","ألفان","آلاف","ألفًا"));
+  if (rest) parts.push(under1000(rest));
+  var txt = parts.length ? parts.join(" و") : "صفر";
+  txt += " ريال";
+  if (halalas) txt += " و" + under1000(halalas) + " هللة";
+  return txt + " فقط لا غير";
+}
 
 /* ================= Calculations (Excel formulas) ================= */
 function calc(day){
@@ -786,6 +905,10 @@ function calc(day){
   });
   SECTIONS.forEach(function(s){
     c.sections[s.key] = r2((day.sections[s.key]||[]).reduce(function(sum,r){ return sum + n(r.amount); }, 0));
+  });
+  c.vouchers = voucherTotals(day);
+  Object.keys(c.vouchers.bySection).forEach(function(k){
+    c.sections[k] = r2((c.sections[k]||0) + c.vouchers.bySection[k]);
   });
   c.sales=r2(c.sales); c.returns=r2(c.returns); c.netSales=r2(c.netSales); c.network=r2(c.network);
   c.opening = r2(n(day.opening));
@@ -1005,6 +1128,7 @@ function update(){
   renderDays();
   renderReports();
   renderPending();
+  if (typeof renderVouchers === "function" && document.body.classList.contains("show-vouchers")) renderVouchers();
   renderDailyReport();
   applyLock();
 }
@@ -1015,7 +1139,7 @@ function applyLock(){
   if (ab) ab.textContent = locked ? "إلغاء الاعتماد للتعديل" : "✔ اعتماد اليوم";
   document.querySelectorAll("main.wrap input, main.wrap select, main.wrap button").forEach(function(el){
     if (el.hasAttribute("data-keep")) return;
-    if (el.closest("#savedScreen,#diffScreen,#salesScreen,#dailyScreen,#pendingScreen,#settingsScreen,#adminScreen")) return;
+    if (el.closest("#savedScreen,#diffScreen,#salesScreen,#dailyScreen,#pendingScreen,#settingsScreen,#adminScreen,#vouchersScreen")) return;
     el.disabled = locked;
   });
 }
@@ -1023,8 +1147,8 @@ function applyLock(){
 
 function showScreen(name){
   var views = {saved:"savedScreenBtn", diff:"diffScreenBtn", sales:"salesScreenBtn",
-    daily:"dailyScreenBtn", pending:"pendingScreenBtn", settings:"settingsScreenBtn", admin:"adminScreenBtn"};
-  ["saved","diff","sales","daily","pending","settings","admin"].forEach(function(v){
+    daily:"dailyScreenBtn", pending:"pendingScreenBtn", settings:"settingsScreenBtn", admin:"adminScreenBtn", vouchers:"vouchersScreenBtn"};
+  ["saved","diff","sales","daily","pending","settings","admin","vouchers"].forEach(function(v){
     document.body.classList.toggle("show-" + v, name === v);
   });
   $("dayScreenBtn").classList.toggle("active", name === "day");
@@ -1037,6 +1161,7 @@ function showScreen(name){
   if (name === "diff" || name === "sales") renderReports();
   if (name === "daily") renderDailyReport();
   if (name === "pending"){ $("pendingDate").value = current.date; renderPending(); }
+  if (name === "vouchers") renderVouchers();
   if (name === "settings") renderSettings();
   if (name === "admin") renderAdmin();
   $("reportsBtn").classList.toggle("active", ["diff","sales","daily"].indexOf(name)>=0);
@@ -1054,8 +1179,138 @@ $("diffScreenBtn").addEventListener("click", function(){ showScreen("diff"); });
 $("salesScreenBtn").addEventListener("click", function(){ showScreen("sales"); });
 $("dailyScreenBtn").addEventListener("click", function(){ showScreen("daily"); });
 $("pendingScreenBtn").addEventListener("click", function(){ showScreen("pending"); });
+$("vouchersScreenBtn").addEventListener("click", function(){ showScreen("vouchers"); });
 $("settingsScreenBtn").addEventListener("click", function(){ showScreen("settings"); });
 $("adminScreenBtn").addEventListener("click", function(){ showScreen("admin"); });
+
+/* ================= Vouchers UI ================= */
+var VCH_CATS = {receipt:[["receipts","مقبوضات / تحصيل"]],
+  payment:[["company","مدفوعات موردين"],["expenses","مصروفات"],["salaries","مرتبات"],["advances","سلف"],["deposits","إيداع نقدي بالبنك"]]};
+function allVouchers(){ return generatedVouchers(current).concat(current.vouchers||[]); }
+function vchStatus(v){ return v.generated ? "معتمد (مولّد)" : {draft:"مسودة",approved:"معتمد",cancelled:"ملغي"}[v.status]; }
+function renderVouchers(){
+  if (!$("vouchersWrap")) return;
+  $("vchDayLabel").textContent = current.date + (current.approved ? " — يوم معتمد ومقفل" : "");
+  var rows = allVouchers().map(function(v){
+    var acts = '<button type="button" class="mini-btn" data-vprint="'+v.id+'">A4</button> '
+      + '<button type="button" class="mini-btn" data-vthermal="'+v.id+'">حراري</button>';
+    if (!v.generated && v.status === "draft")
+      acts += ' <button type="button" class="mini-btn" data-vapprove="'+v.id+'">اعتماد</button>'
+        + ' <button type="button" class="mini-btn danger" data-vdel="'+v.id+'">حذف مسودة</button>';
+    if (!v.generated && v.status === "approved")
+      acts += ' <button type="button" class="mini-btn danger" data-vcancel="'+v.id+'">إلغاء</button>';
+    return "<tr><td>"+escapeAttr(v.no)+"</td><td>"+(v.type==="receipt"?"قبض":"صرف")+"</td><td>"+escapeAttr(v.date)
+      +"</td><td>"+escapeAttr(v.party)+" ("+escapeAttr(v.partyKind)+")</td><td>"+escapeAttr(v.desc)
+      +(v.cancelReason?'<br><span style="color:var(--red)">سبب الإلغاء: '+escapeAttr(v.cancelReason)+"</span>":"")
+      +"</td><td>"+escapeAttr(v.method)+'</td><td class="num">'+fmt(n(v.amount))+"</td><td>"+vchStatus(v)
+      +"</td><td>"+escapeAttr(v.createdBy||"—")+"</td><td>"+acts+"</td></tr>";
+  }).join("");
+  $("vouchersWrap").innerHTML = rows
+    ? '<table class="vch-table"><thead><tr><th>رقم السند</th><th>النوع</th><th>التاريخ</th><th>من / إلى</th><th>البيان</th><th>الطريقة</th><th>المبلغ ر.س</th><th>الحالة</th><th>أنشأه</th><th>إجراءات</th></tr></thead><tbody>'+rows+"</tbody></table>"
+    : '<div class="empty">لا سندات في هذا اليوم بعد.</div>';
+  $("vouchersWrap").querySelectorAll("[data-vprint]").forEach(function(b){ b.addEventListener("click",function(){ printVoucher(b.getAttribute("data-vprint"),"a4"); }); });
+  $("vouchersWrap").querySelectorAll("[data-vthermal]").forEach(function(b){ b.addEventListener("click",function(){ printVoucher(b.getAttribute("data-vthermal"),"thermal"); }); });
+  $("vouchersWrap").querySelectorAll("[data-vapprove]").forEach(function(b){ b.addEventListener("click",function(){ voucherAction(b.getAttribute("data-vapprove"),"approve"); }); });
+  $("vouchersWrap").querySelectorAll("[data-vcancel]").forEach(function(b){ b.addEventListener("click",function(){ voucherAction(b.getAttribute("data-vcancel"),"cancel"); }); });
+  $("vouchersWrap").querySelectorAll("[data-vdel]").forEach(function(b){ b.addEventListener("click",function(){ voucherAction(b.getAttribute("data-vdel"),"delete"); }); });
+}
+function voucherAction(id, action){
+  if (current.approved){ toast("اليوم معتمد ومقفل — ألغِ اعتماد اليوم أولًا"); return; }
+  var v = (current.vouchers||[]).filter(function(x){ return x.id===id; })[0];
+  if (!v) return;
+  if (action === "approve"){ v.status = "approved"; toast("اعتمد السند "+v.no+" ودخل حسابات اليوم إن كان نقديًا ✓"); }
+  else if (action === "cancel"){
+    var reason = prompt("سبب إلغاء السند "+v.no+" (يبقى السند ظاهرًا بحالة ملغي):","");
+    if (reason == null || !String(reason).trim()){ toast("الإلغاء يحتاج سببًا"); return; }
+    v.status = "cancelled"; v.cancelReason = String(reason).trim();
+  }
+  else if (action === "delete"){
+    if (v.status !== "draft"){ toast("لا حذف لسند معتمد — استخدم الإلغاء بسبب"); return; }
+    current.vouchers = current.vouchers.filter(function(x){ return x.id!==id; });
+  }
+  saveDraft(""); update(); renderVouchers();
+}
+function openVoucherForm(type){
+  if (current.approved){ toast("اليوم معتمد ومقفل — ألغِ اعتماد اليوم أولًا"); return; }
+  var no = nextVoucherNo(current, type);
+  var cats = VCH_CATS[type].map(function(c){ return '<option value="'+c[0]+'">'+c[1]+"</option>"; }).join("");
+  $("voucherFormWrap").innerHTML =
+    '<form id="voucherForm" class="card" style="margin-top:12px"><h3>'+(type==="receipt"?"سند قبض جديد":"سند صرف جديد")+" — "+no+'</h3>'
+    + '<div class="vch-form">'
+    + '<div class="field"><label>رقم السند</label><input value="'+no+'" readonly></div>'
+    + '<div class="field"><label>التاريخ</label><input type="date" id="vfDate" value="'+current.date+'" readonly></div>'
+    + '<div class="field"><label>'+(type==="receipt"?"استلمنا من":"صرفنا إلى")+'</label><input id="vfParty" required placeholder="الاسم"></div>'
+    + '<div class="field"><label>نوع الجهة</label><select id="vfKind"><option>عميل</option><option>مورد</option><option>كاشير</option><option>جهة</option></select></div>'
+    + '<div class="field"><label>التصنيف</label><select id="vfCat">'+cats+'</select></div>'
+    + '<div class="field"><label>طريقة الدفع</label><select id="vfMethod"><option>نقدي</option><option>شبكة</option><option>تحويل</option></select></div>'
+    + '<div class="field"><label>المبلغ ر.س</label><input type="number" step="0.01" min="0.01" id="vfAmount" required></div>'
+    + '<div class="field"><label>البيان</label><input id="vfDesc" required placeholder="وذلك عن…"></div>'
+    + '<div class="field"><label>ملاحظات</label><input id="vfNotes"></div>'
+    + '</div><div id="vfWords" style="font-weight:800;margin:6px 0"></div>'
+    + '<div class="actions"><button class="btn ghost" type="submit" data-vsave="draft">حفظ كمسودة</button>'
+    + '<button class="btn primary" type="submit" data-vsave="approved">حفظ واعتماد</button>'
+    + '<button class="btn ghost" type="button" id="vfCancel">إلغاء النموذج</button></div></form>';
+  var amt = $("vfAmount");
+  amt.addEventListener("input", function(){ $("vfWords").textContent = n(amt.value)>0 ? "المبلغ كتابة: "+amountWords(amt.value) : ""; });
+  $("vfCancel").addEventListener("click", function(){ $("voucherFormWrap").innerHTML=""; });
+  var submitStatus = "draft";
+  $("voucherForm").querySelectorAll("[data-vsave]").forEach(function(b){
+    b.addEventListener("click", function(){ submitStatus = b.getAttribute("data-vsave"); }); });
+  $("voucherForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    if (current.approved){ toast("اليوم معتمد ومقفل"); return; }
+    var v = {id:"v"+Date.now().toString(36)+Math.floor(Math.random()*999), no:nextVoucherNo(current,type),
+      type:type, date:current.date, party:$("vfParty").value.trim(), partyKind:$("vfKind").value,
+      desc:$("vfDesc").value.trim(), method:$("vfMethod").value, category:$("vfCat").value,
+      amount:r2(n($("vfAmount").value)), status:submitStatus, notes:$("vfNotes").value.trim(),
+      createdBy:(typeof sbSession!=="undefined"&&sbSession&&sbSession.user)?(sbSession.user.email||""):"", cancelReason:""};
+    if (!v.party || !v.desc || !(v.amount>0)){ toast("أكمل الاسم والبيان والمبلغ"); return; }
+    if (!Array.isArray(current.vouchers)) current.vouchers = [];
+    current.vouchers.push(v);
+    $("voucherFormWrap").innerHTML = "";
+    saveDraft(""); update(); renderVouchers();
+    toast("حُفظ السند "+v.no+" ("+(v.status==="approved"?"معتمد":"مسودة")+") ✓");
+  });
+  $("vfParty").focus();
+}
+$("newReceiptBtn").addEventListener("click", function(){ openVoucherForm("receipt"); });
+$("newPaymentBtn").addEventListener("click", function(){ openVoucherForm("payment"); });
+function printVoucher(id, mode){
+  var v = allVouchers().filter(function(x){ return x.id===id; })[0];
+  if (!v) return;
+  var comp = (typeof curCompany!=="undefined"&&curCompany)?curCompany.name:"";
+  var br = (typeof curBranch!=="undefined"&&curBranch)?curBranch.name:"";
+  var title = v.type==="receipt" ? "سند قبض" : "سند صرف";
+  var partyLabel = v.type==="receipt" ? "استلمنا من" : "صرفنا إلى";
+  if (mode === "thermal"){
+    $("thermalPrint").style.width = ((localStorage.getItem("khazina-printer")||"80")==="58" ? "50mm" : "72mm");
+    $("thermalPrint").innerHTML = "<h2>"+escapeAttr(comp)+"</h2><div class='c'>"+escapeAttr(br)+"</div><hr>"
+      + "<h2>"+title+"</h2><div class='c'>"+escapeAttr(v.no)+" — "+escapeAttr(v.date)+"</div><hr>"
+      + "<table><tr><td>"+partyLabel+"</td><td>"+escapeAttr(v.party)+"</td></tr>"
+      + "<tr><td>البيان</td><td>"+escapeAttr(v.desc)+"</td></tr>"
+      + "<tr><td>الطريقة</td><td>"+escapeAttr(v.method)+"</td></tr>"
+      + "<tr><td>الحالة</td><td>"+vchStatus(v)+"</td></tr></table><hr>"
+      + "<div class='big'>المبلغ: "+fmt(n(v.amount))+" ر.س</div><div>"+amountWords(v.amount)+"</div><hr>"
+      + "<div>المستلم: __________</div><div>المحاسب: __________</div><div>المدير: __________</div>";
+    document.body.classList.add("print-thermal"); window.print();
+    setTimeout(function(){ document.body.classList.remove("print-thermal"); },500);
+    return;
+  }
+  $("voucherPrint").innerHTML = '<div class="box"><h1>'+escapeAttr(comp)+'</h1><div class="c">'+escapeAttr(br)+"</div>"
+    + "<h1>"+title+"</h1><div class='c'>رقم السند: "+escapeAttr(v.no)+" &nbsp;|&nbsp; التاريخ: "+escapeAttr(v.date)
+    + " &nbsp;|&nbsp; الحالة: "+vchStatus(v)+"</div><table>"
+    + "<tr><td>"+partyLabel+"</td><td>"+escapeAttr(v.party)+" ("+escapeAttr(v.partyKind)+")</td></tr>"
+    + "<tr><td>المبلغ رقمًا</td><td><b>"+fmt(n(v.amount))+" ر.س</b></td></tr>"
+    + "<tr><td>المبلغ كتابة</td><td>"+amountWords(v.amount)+"</td></tr>"
+    + "<tr><td>البيان</td><td>"+escapeAttr(v.desc)+"</td></tr>"
+    + "<tr><td>طريقة الدفع</td><td>"+escapeAttr(v.method)+"</td></tr>"
+    + (v.notes?"<tr><td>ملاحظات</td><td>"+escapeAttr(v.notes)+"</td></tr>":"")
+    + (v.cancelReason?"<tr><td>سبب الإلغاء</td><td>"+escapeAttr(v.cancelReason)+"</td></tr>":"")
+    + "</table><div class='sig'><span>المستلم<br>__________</span><span>المحاسب<br>__________</span><span>المدير<br>__________</span></div></div>";
+  document.body.classList.add("print-voucher"); window.print();
+  setTimeout(function(){ document.body.classList.remove("print-voucher"); },500);
+}
+window.addEventListener("afterprint", function(){ document.body.classList.remove("print-voucher"); });
 
 /* ================= Cashiers & points ================= */
 function renderSettings(){
@@ -2021,7 +2276,7 @@ var _autosaveTimer = null;
 document.addEventListener("input", function(e){
   if (current.approved) return;
   if (!e.target.closest || !e.target.closest("main.wrap")) return;
-  if (e.target.closest("#savedScreen,#diffScreen,#salesScreen,#dailyScreen,#pendingScreen,#settingsScreen,#adminScreen")) return;
+  if (e.target.closest("#savedScreen,#diffScreen,#salesScreen,#dailyScreen,#pendingScreen,#settingsScreen,#adminScreen,#vouchersScreen")) return;
   clearTimeout(_autosaveTimer);
   _autosaveTimer = setTimeout(function(){ if (!current.approved) saveDraft(""); }, 2500);
 });
@@ -2044,7 +2299,7 @@ update();
     ["عرض",[["حركة اليوم","day"],["الأيام المحفوظة","saved"],["المعلقة","pending"]]],
     ["أدوات",[["الكاشير والنقاط","settings"],["الشركات والفروع","admin"],["الإعدادات","settings"]]],
     ["تقارير",[["العجز والزيادة","diff"],["تقرير المبيعات","sales"],["طباعة التقرير","daily"]]],
-    ["الخزينة",[["اعتماد / إلغاء اعتماد اليوم","approve"],["طباعة ملخص","psum"],["طباعة تفصيلي","pdet"]]],
+    ["الخزينة",[["سندات القبض والصرف","vouchers"],["سند قبض جديد","newRV"],["سند صرف جديد","newPV"],["اعتماد / إلغاء اعتماد اليوم","approve"],["طباعة ملخص","psum"],["طباعة تفصيلي","pdet"]]],
     ["النوافذ",[["حركة اليوم","day"],["التقارير","diff"]]],
     ["مساعدة",[["مساعدة سريعة","help"]]]];
   var menu=el('<div id="erpMenu"></div>');
@@ -2070,6 +2325,9 @@ update();
     +rbtn("📘","ترحيل للقيد","",{dis:"غير متاح في هذا التطبيق"})+rbtn("⚖️","تسوية الفرق","diff")+rbtn("🧮","إعادة احتساب","recalc")+rbtn("✅","اعتماد الإغلاق","approve",{hl:true})
     +'</div><div class="rlabel">عرض وتصدير</div></div>'
     +'<div class="rgroup"><div class="rbtns">'
+    +rbtn("🧾","السندات","vouchers")+rbtn("⬇️","سند قبض","newRV")+rbtn("⬆️","سند صرف","newPV")
+    +'</div><div class="rlabel">السندات</div></div>'
+    +'<div class="rgroup"><div class="rbtns">'
     +rbtn("❓","مساعدة سريعة","help")+rbtn("👤","المستخدمون","admin")+rbtn("🔧","إعدادات","settings")
     +'</div><div class="rlabel">أدوات</div></div>'
     +'</div>');
@@ -2077,7 +2335,7 @@ update();
   var tree=el('<aside id="erpTree"><h3>▾ القائمة الرئيسية</h3>'
     +'<div class="grp">🏠 الرئيسية</div><button type="button" data-screen="day">إغلاق الصندوق اليومي</button>'
     +'<div class="grp">💰 المالية</div><button type="button" data-screen="saved">الأيام المحفوظة</button><button type="button" data-screen="pending">الأموال المعلقة</button>'
-    +'<div class="grp">🏦 الخزينة</div><button type="button" data-screen="day">حركة اليوم</button><button type="button" data-screen="diff">العجز والزيادة</button><button type="button" data-screen="sales">تقرير المبيعات</button><button type="button" data-screen="daily">طباعة التقرير</button>'
+    +'<div class="grp">🏦 الخزينة</div><button type="button" data-screen="vouchers">🧾 سندات القبض والصرف</button><button type="button" data-screen="day">حركة اليوم</button><button type="button" data-screen="diff">العجز والزيادة</button><button type="button" data-screen="sales">تقرير المبيعات</button><button type="button" data-screen="daily">طباعة التقرير</button>'
     +'<div class="grp">⚙️ النظام</div><button type="button" data-screen="settings">الكاشير والنقاط والإعدادات</button><button type="button" data-screen="admin">الشركات والفروع</button>'
     +'<div class="fav">⭐ المفضلة<br>☆ الإغلاقات المعلقة<br>☆ صناديق الخزينة</div></aside>');
 
@@ -2118,7 +2376,8 @@ update();
     else if(a==="help")toast("F2 حفظ • F8 طباعة • F12 اعتماد");
     else if(a==="mail"){renderReports();var t=document.getElementById("salesReportText").value;location.href="mailto:?subject="+encodeURIComponent("تقرير مبيعات فرع المدينة")+"&body="+encodeURIComponent(t);}
     else if(a==="cancel"){if(current.date&&saved[current.date]){loadDay(current.date);toast("تم إلغاء التعديلات غير المحفوظة");}else toast("لا توجد نسخة محفوظة لهذا اليوم بعد");}
-    else if(["day","saved","diff","sales","daily","pending","settings","admin"].indexOf(a)>=0)showScreen(a);
+    else if(a==="newRV"||a==="newPV"){showScreen("vouchers");openVoucherForm(a==="newRV"?"receipt":"payment");}
+    else if(["day","saved","diff","sales","daily","pending","settings","admin","vouchers"].indexOf(a)>=0)showScreen(a);
     setTimeout(refresh,60);
   }
   document.querySelectorAll("[data-act]").forEach(function(b){b.addEventListener("click",function(){act(b.getAttribute("data-act"));});});
