@@ -416,29 +416,23 @@ body.locked #erpWork{display:block}
 #erpPanel .sub{color:#5a6b7a;font-size:12px}
 #erpState{margin-inline-start:auto;background:#fff2cc;border:1px solid #e3c878;border-radius:12px;padding:3px 12px;font-weight:700}
 #erpState.ok{background:#e2efda;border-color:#a9d18e}
-.erpHead{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 18px;margin:10px 0}
+.erpHead{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 18px;margin:10px 0;max-width:560px}
 .erpHead label{display:flex;align-items:center;gap:6px;color:#33475b}
 .erpHead label span{flex:0 0 74px;text-align:left}
 .erpHead input,.erpHead select{flex:1;min-width:0}
-.erpKpis{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:8px 0}
+.erpKpis{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
+/* simplified: one KPI row only — original duplicate cards/ledgers hidden, JS still updates them */
+section.kpis{display:none!important}
+section[aria-label="ملخص الحركة"]{display:none!important}
 .erpKpi{background:#fff;border:1px solid var(--line);border-radius:4px;padding:7px 8px;text-align:center}
 .erpKpi .k{color:#33475b;font-size:11.5px}.erpKpi .v{font-size:16px;font-weight:800;direction:ltr}
 .erpKpi.blue{background:#dcebf7;border-color:#7fb2dd}.erpKpi.blue .v{color:#17365d}
 .erpKpi .pos{color:#2e7d32}.erpKpi .neg{color:#c00000}.erpKpi .s{font-size:11px;color:#5a6b7a}
-.erpGridWrap{overflow-x:auto;border:1px solid #9fb3c4;background:#fff}
-table.erpGrid{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
-table.erpGrid th{background:#2e4a63;color:#fff;padding:5px 7px;border:1px solid #46617c;font-weight:700}
-table.erpGrid td{padding:3px 7px;border:1px solid #dbe2e8}
-table.erpGrid tr:nth-child(even) td{background:#f2f6fa}
-table.erpGrid tr.sel td{background:#cfe3f5!important}
-table.erpGrid td.num{text-align:left}
-.erpTotals{background:#eef2f6;border:1px solid var(--line);border-top:0;padding:5px 10px;display:flex;gap:18px;flex-wrap:wrap;font-size:12px}
 .erpFoot{display:flex;gap:8px;align-items:flex-start;margin-top:10px;flex-wrap:wrap}
-.erpFoot textarea{flex:1;min-width:260px;height:52px;padding:6px}
 .erpFoot .acts{display:flex;gap:6px;flex-wrap:wrap}
 #gate{background:#dfe5ea!important}
 .gate-card{border-radius:4px!important;border:1px solid #8ea3b5!important;box-shadow:3px 3px 12px rgba(0,0,0,.25)!important}
-@media(max-width:1023px){#erpTree{display:none}.erpKpis{grid-template-columns:repeat(4,1fr)}.erpHead{grid-template-columns:repeat(2,1fr)}#erpRibbon{top:32px}}
+@media(max-width:1023px){#erpTree{display:none}.erpKpis{grid-template-columns:repeat(3,1fr)}.erpHead{grid-template-columns:repeat(2,1fr)}#erpRibbon{top:32px}}
 @media(max-width:640px){.erpKpis{grid-template-columns:repeat(2,1fr)}.erpHead{grid-template-columns:1fr}}
 @media print{#erpTitle,#erpMenu,#erpRibbon,#erpTree,#erpStatus,#erpPanel{display:none!important}#erpWork{display:block}}
 
@@ -2078,7 +2072,6 @@ update();
     +'<div class="rgroup"><div class="rbtns">'
     +rbtn("❓","مساعدة سريعة","help")+rbtn("👤","المستخدمون","admin")+rbtn("🔧","إعدادات","settings")
     +'</div><div class="rlabel">أدوات</div></div>'
-    +'<div id="erpQuick"><input id="erpSearch" type="search" placeholder="بحث سريع... Ctrl+F" aria-label="بحث سريع في الجدول"></div>'
     +'</div>');
 
   var tree=el('<aside id="erpTree"><h3>▾ القائمة الرئيسية</h3>'
@@ -2089,25 +2082,14 @@ update();
     +'<div class="fav">⭐ المفضلة<br>☆ الإغلاقات المعلقة<br>☆ صناديق الخزينة</div></aside>');
 
   var panel=el('<section id="erpPanel" aria-label="إغلاق الصندوق اليومي">'
-    +'<div class="ttl"><div><h2>إغلاق الصندوق اليومي</h2><div class="sub">إغلاق وجرد أرصدة الخزينة بنهاية اليوم وإعداد قيد التسوية</div></div><span id="erpState">● حالة: قيد الإعداد</span></div>'
+    +'<div class="ttl"><div><h2>إغلاق الصندوق اليومي</h2></div><span id="erpState">● حالة: قيد الإعداد</span></div>'
     +'<div class="erpHead">'
     +'<label><span>الفرع:</span><input id="erpBranch" readonly></label>'
-    +'<label><span>الصندوق:</span><input value="صندوق النقد الرئيسي" readonly></label>'
     +'<label><span>التاريخ:</span><input id="erpDate" type="date"></label>'
-    +'<label><span>العملة:</span><select disabled><option>ريال سعودي (SAR)</option></select></label>'
-    +'<label><span>رقم الإغلاق:</span><input id="erpCloseNo" readonly></label>'
-    +'<label><span>المستخدم:</span><input id="erpUser" readonly></label>'
-    +'<label><span>الشركة:</span><input id="erpCompany" readonly></label>'
-    +'<label><span>إلى تاريخ:</span><input id="erpDate2" readonly></label>'
     +'</div><div class="erpKpis" id="erpKpis"></div>'
-    +'<div class="erpGridWrap"><table class="erpGrid" id="erpGrid"></table></div>'
-    +'<div class="erpTotals" id="erpTotals"></div>'
-    +'<div class="erpFoot"><div style="flex:1;min-width:260px"><b>ملاحظات الإغلاق:</b><br><textarea id="erpNotes" maxlength="500" placeholder="ملاحظات إغلاق هذا اليوم (تُحفظ على هذا الجهاز)"></textarea><div class="sub" id="erpNotesCount"></div></div>'
-    +'<div class="acts"><button type="button" class="btn primary" data-act="approve">✔ اعتماد الإغلاق</button>'
-    +'<button type="button" class="btn ghost" data-act="print">🖨 معاينة وطباعة</button>'
-    +'<button type="button" class="btn ghost" data-act="save">📄 حفظ كمسودة</button>'
-    +'<button type="button" class="btn ghost" data-act="cancel">✕ إلغاء</button></div></div>'
-    +'<label style="font-size:12px"><input type="checkbox" disabled> إنشاء قيد تسوية تلقائي عند وجود فرق (غير متاح — الفرق يظهر عجزًا/زيادة منفصلين)</label>'
+    +'<div class="erpFoot"><div class="acts"><button type="button" class="btn primary" data-act="approve">✔ اعتماد الإغلاق</button>'
+    +'<button type="button" class="btn ghost" data-act="print">🖨 طباعة</button>'
+    +'<button type="button" class="btn ghost" data-act="save">💾 حفظ</button></div></div>'
     +'</section>');
 
   var status=el('<div id="erpStatus"><span class="dotok">●</span><span id="erpSync">متصل</span><span id="erpStCompany"></span><span id="erpStBranch"></span><span id="erpStUser"></span><span id="erpClock"></span><span>اللغة: العربية</span><span>إصدار: سطح مكتب كلاسيكي 2.0</span><span style="margin-inline-start:auto">Caps</span></div>');
@@ -2131,9 +2113,9 @@ update();
     else if(a==="export")clickId("exportBtn");else if(a==="import")clickId("importBtn");
     else if(a==="approve")clickId("approveBtn");else if(a==="logout")clickId("logoutBtn");
     else if(a==="psum")clickId("printSummaryBtn");else if(a==="pdet")clickId("printDetailedBtn");
-    else if(a==="search"){var s=document.getElementById("erpSearch");if(s)s.focus();}
+    else if(a==="search"){var s=document.getElementById("erpDate");if(s)s.focus();}
     else if(a==="recalc"){update();toast("تمت إعادة الاحتساب ✓");}
-    else if(a==="help")toast("F2 حفظ • F8 طباعة • F12 اعتماد • Ctrl+F بحث في الجدول");
+    else if(a==="help")toast("F2 حفظ • F8 طباعة • F12 اعتماد");
     else if(a==="mail"){renderReports();var t=document.getElementById("salesReportText").value;location.href="mailto:?subject="+encodeURIComponent("تقرير مبيعات فرع المدينة")+"&body="+encodeURIComponent(t);}
     else if(a==="cancel"){if(current.date&&saved[current.date]){loadDay(current.date);toast("تم إلغاء التعديلات غير المحفوظة");}else toast("لا توجد نسخة محفوظة لهذا اليوم بعد");}
     else if(["day","saved","diff","sales","daily","pending","settings","admin"].indexOf(a)>=0)showScreen(a);
@@ -2147,16 +2129,8 @@ update();
     else if(e.key==="F12"){e.preventDefault();act("approve");}
     else if(e.ctrlKey&&(e.key==="f"||e.key==="F")){e.preventDefault();act("search");}
   });
-  document.getElementById("erpSearch").addEventListener("input",function(){
-    var q=this.value.trim();document.querySelectorAll("#erpGrid tbody tr").forEach(function(r){r.style.display=(!q||r.textContent.indexOf(q)>=0)?"":"none";});
-  });
   document.getElementById("erpDate").addEventListener("change",function(){
     var d=document.getElementById("dateInput");if(d&&this.value){d.value=this.value;d.dispatchEvent(new Event("change",{bubbles:true}));setTimeout(refresh,80);}
-  });
-  var notes=document.getElementById("erpNotes");
-  notes.addEventListener("input",function(){
-    try{localStorage.setItem("khazina-erp-notes-"+current.date,notes.value);}catch(e){}
-    document.getElementById("erpNotesCount").textContent=notes.value.length+" / 500";
   });
 
   function kpi(k,v,cls,sub){return '<div class="erpKpi '+(cls||"")+'"><div class="k">'+k+'</div><div class="v '+(cls==="pos"?"pos":cls==="neg"?"neg":"")+'">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':"")+'</div>';}
@@ -2177,12 +2151,9 @@ update();
       var active=(s==="day"&&onDay)||document.body.classList.contains("show-"+s);
       b.classList.toggle("active",!!active);
     });
-    document.getElementById("erpBranch").value=br;document.getElementById("erpCompany").value=comp;
-    document.getElementById("erpUser").value=who;
+    document.getElementById("erpBranch").value=br;
     document.getElementById("erpDate").value=current.date||"";
-    document.getElementById("erpDate2").value=current.date?dateLabel(current.date):"";
     var closeNo=current.date?("CL-"+current.date.replace(/-/g,"")):"—";
-    document.getElementById("erpCloseNo").value=closeNo;
     document.getElementById("erpCloseNoMenu").textContent=closeNo;
     var st=document.getElementById("erpState");
     st.textContent=current.approved?"● حالة: معتمد ✔":"● حالة: قيد الإعداد";
@@ -2192,35 +2163,12 @@ update();
     document.getElementById("erpStUser").textContent=who?("المستخدم: "+who):"";
     var sync=(document.getElementById("syncNote")||{}).textContent||"";
     document.getElementById("erpSync").textContent=sync||"متصل";
-    var receipts=c.sales+c.sections.receipts,payments=c.payments+c.returns+c.sections.deposits;
     document.getElementById("erpKpis").innerHTML=
       kpi("الرصيد الافتتاحي",fmt(c.opening),"","ر.س")
-      +kpi("إجمالي المقبوضات",fmt(receipts),"pos","مبيعات + مقبوضات")
-      +kpi("إجمالي المدفوعات",fmt(payments),"neg","شامل الشبكات والمرتجع والإيداع")
-      +kpi("صافي حركة اليوم",fmt(c.book-c.opening),"","")
       +kpi("الرصيد المتوقع",fmt(c.book),"blue","الصافي الدفتري")
       +kpi("الجرد الفعلي",fmt(c.actual),"","الموجود فعلًا")
       +kpi("الفرق",fmt(Math.abs(c.diff)),c.shortage>0?"neg":c.surplus>0?"pos":"",c.shortage>0?"عجز":c.surplus>0?"زيادة":"مطابق ✓")
-      +kpi("عهدة / نقطة الكاش",fmt(pt.cash),"","معلقة: "+fmt(pt.pending));
-    var rows=[],i=0;
-    c.posIds.forEach(function(id){var p=c.pos[id];i++;
-      rows.push([i,"POS-"+id,"نقطة بيع "+id+(p.cashier?" — "+p.cashier:""),"ر.س",fmt(p.cashierNet),"—",fmt(p.balances),"—",p.hasActualCash?fmt(p.actualCash):"—",fmt(p.cashierNet),"جرد فعلي",
-        p.hasActualCash?(p.shortage>0?("عجز "+fmt(p.shortage)):p.surplus>0?("زيادة "+fmt(p.surplus)):"0.00"):"—",
-        "مبيعات "+fmt(p.sales)+" − مرتجع "+fmt(p.returns)]);
-    });
-    [["credit","مبيعات آجل","في تقرير المبيعات فقط"],["transfers","تحويلات العملاء","تُخصم من الكاش المتوقع"],
-     ["company","مدفوعات الموردين",""],["expenses","المصروفات",""],["salaries","مرتبات",""],
-     ["advances","سلف",""],["deposits","الإيداعات النقدية",""],["receipts","مقبوضات نقدية",""]].forEach(function(s){i++;
-      rows.push([i,s[0].toUpperCase(),s[1],"ر.س","—","—","—","—",fmt(c.sections[s[0]]),fmt(c.sections[s[0]]),"النظام","0.00",s[2]]);
-    });
-    i++;rows.push([i,"PENDING","الأموال المعلقة","ر.س","—","—","—","—",fmt(pt.pending),fmt(pt.pending),"قائمة المعلقة","0.00",pt.count+" بند + نقطة كاش "+fmt(pt.cash)]);
-    document.getElementById("erpGrid").innerHTML="<thead><tr><th>#</th><th>رمز الحساب</th><th>اسم الحساب / الصندوق</th><th>العملة</th><th>نقدي (ورقي)</th><th>مسكوكات</th><th>شبكات واردة</th><th>حوالات / تحويلات</th><th>إجمالي فعلي</th><th>الرصيد المتوقع</th><th>طريقة التحقق</th><th>الفرق</th><th>ملاحظات</th></tr></thead><tbody>"
-      +rows.map(function(r){return "<tr>"+r.map(function(v,j){return '<td class="'+(j>=4&&j<=11?"num":"")+'">'+escapeAttr(v)+"</td>";}).join("")+"</tr>";}).join("")+"</tbody>";
-    document.querySelectorAll("#erpGrid tbody tr").forEach(function(r){r.addEventListener("click",function(){document.querySelectorAll("#erpGrid tr.sel").forEach(function(x){x.classList.remove("sel");});r.classList.add("sel");});});
-    document.getElementById("erpTotals").innerHTML="<b>الإجمالي:</b><span>نقدي: <b class='num'>"+fmt(c.cash)+"</b></span><span>شبكات: <b class='num'>"+fmt(c.network)+"</b></span><span>تحويلات عملاء: <b class='num'>"+fmt(c.sections.transfers)+"</b></span><span>الإجمالي الفعلي: <b class='num'>"+fmt(c.actual)+"</b></span><span>المتوقع: <b class='num'>"+fmt(c.book)+"</b></span><span>الفرق الكلي: <b class='num'>"+(c.shortage>0?"عجز "+fmt(c.shortage):c.surplus>0?"زيادة "+fmt(c.surplus):"0.00")+"</b></span><span>عدد السجلات: "+rows.length+"</span>";
-    var savedNotes="";try{savedNotes=localStorage.getItem("khazina-erp-notes-"+current.date)||"";}catch(e){}
-    if(document.activeElement!==notes)notes.value=savedNotes;
-    document.getElementById("erpNotesCount").textContent=notes.value.length+" / 500";
+      +kpi("الأموال المعلقة",fmt(pt.total),"",pt.count+" بند + نقطة كاش "+fmt(pt.cash));
   }
   document.addEventListener("input",function(){setTimeout(refresh,30);});
   document.addEventListener("click",function(){setTimeout(refresh,80);});
