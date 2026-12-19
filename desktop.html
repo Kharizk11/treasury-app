@@ -761,6 +761,7 @@ var _dates=Object.keys(saved).sort(); current = _dates.length ? clone(saved[_dat
 
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function n(v){ var x = parseFloat(v); return isNaN(x) ? 0 : x; }
+function r2(v){ return Math.round((v + (v>=0?1e-9:-1e-9)) * 100) / 100; } /* تقريب هللات ثابت خانتين */
 function fmt(v){
   return v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 }
@@ -770,51 +771,58 @@ function $(id){ return document.getElementById(id); }
 function calc(day){
   var c = {pos:{}, sections:{}};
   c.sales = 0; c.returns = 0; c.netSales = 0; c.network = 0;
-  POS_IDS.forEach(function(id){
+  /* كل نقاط اليوم حتى لو حُذفت نقطة من الإعدادات لاحقًا — لا تسقط أرقام أيام قديمة */
+  var posIds = POS_IDS.slice();
+  Object.keys(day.pos||{}).forEach(function(id){ if (posIds.indexOf(id)<0) posIds.push(id); });
+  c.posIds = posIds;
+  posIds.forEach(function(id){
     var p = day.pos[id] || {sales:"",returns:"",balances:["","","",""],cashier:"",actualCash:""};
-    var sales = n(p.sales), ret = n(p.returns), net = sales - ret;
-    var bal = p.balances.reduce(function(s,b){ return s + n(b); }, 0);
-    var cashierNet = net - bal;
+    var sales = Math.max(0,n(p.sales)), ret = Math.max(0,n(p.returns)), net = r2(sales - ret);
+    var bal = r2((p.balances||[]).reduce(function(s,b){ return s + Math.max(0,n(b)); }, 0));
+    var cashierNet = r2(net - bal);
     var hasActualCash = !(p.actualCash === "" || p.actualCash == null);
-    var actualCash = n(p.actualCash);
-    var posDiff = hasActualCash ? actualCash - cashierNet : 0;
+    var actualCash = Math.max(0,n(p.actualCash));
+    var posDiff = hasActualCash ? r2(actualCash - cashierNet) : 0;
     c.pos[id] = {sales:sales, returns:ret, net:net, balances:bal, cashierNet:cashierNet,
       cashier:String(p.cashier || defaultCashiers[id] || ""),
       actualCash:actualCash, hasActualCash:hasActualCash, diff:posDiff,
-      shortage:(hasActualCash && posDiff < -0.005) ? -posDiff : 0,
-      surplus:(hasActualCash && posDiff > 0.005) ? posDiff : 0};
+      shortage:(hasActualCash && posDiff < 0) ? r2(-posDiff) : 0,
+      surplus:(hasActualCash && posDiff > 0) ? posDiff : 0};
     c.sales += sales; c.returns += ret; c.netSales += net; c.network += bal;
   });
   SECTIONS.forEach(function(s){
-    c.sections[s.key] = day.sections[s.key].reduce(function(sum,r){ return sum + n(r.amount); }, 0);
+    c.sections[s.key] = r2((day.sections[s.key]||[]).reduce(function(sum,r){ return sum + n(r.amount); }, 0));
   });
-  c.opening = n(day.opening);
-  c.actual  = n(day.actual);
+  c.sales=r2(c.sales); c.returns=r2(c.returns); c.netSales=r2(c.netSales); c.network=r2(c.network);
+  c.opening = r2(n(day.opening));
+  c.actual  = r2(Math.max(0,n(day.actual)));
   /* إجمالي المدفوعات = شركات + مصروفات + سلف + مرتبات + تحويلات + شبكات */
-  c.payments = c.sections.company + c.sections.expenses + c.sections.advances
-             + c.sections.salaries + c.sections.transfers + c.network;
-  /* الصافي الدفتري = افتتاحي + مبيعات + مقبوضات − مدفوعات − مرتجع − إيداعات */
-  c.book = c.opening + c.sales + c.sections.receipts - c.payments - c.returns - c.sections.deposits;
-  /* النقص أو الزيادة = الفعلي − الدفتري */
-  c.diff = c.actual - c.book;
-  c.shortage = c.diff < -0.005 ? -c.diff : 0;
-  c.surplus  = c.diff >  0.005 ?  c.diff : 0;
-  /* ملخص الكاش */
-  c.cashSales = c.sales - c.returns;                                   /* مبيعات نقدية */
-  c.cash = c.netSales - c.network - c.sections.transfers;              /* إجمالي الكاش */
-  c.cashExpenses = c.sections.company + c.sections.expenses
-                 + c.sections.advances + c.sections.salaries;         /* إجمالي المصروفات */
-  c.netCash = c.cash - c.cashExpenses - c.sections.deposits;           /* صافي الكاش */
-  c.system = c.netCash + c.opening;                                    /* إجمالي الخزينة من واقع النظام */
-  c.systemDiff = c.actual - c.system;                                  /* الموجود فعلًا − النظام */
+  c.payments = r2(c.sections.company + c.sections.expenses + c.sections.advances
+             + c.sections.salaries + c.sections.transfers + c.network);
+  /* الصافي الدفتري = افتتاحي + مبيعات + مقبوضات − مدفوعات − مرتجع − إيداعات (الآجل خارج الخزينة) */
+  c.book = r2(c.opening + c.sales + c.sections.receipts - c.payments - c.returns - c.sections.deposits);
+  /* النقص أو الزيادة = الفعلي − الدفتري، منفصلان أبدًا */
+  c.diff = r2(c.actual - c.book);
+  c.shortage = c.diff < 0 ? r2(-c.diff) : 0;
+  c.surplus  = c.diff > 0 ? c.diff : 0;
+  /* ملخص الكاش — المقبوضات كاش وارد وتدخل النظام (كانت ساقطة فتضخّم الفرق عن النظام بمقدارها) */
+  c.cashSales = r2(c.sales - c.returns);
+  c.cash = r2(c.netSales - c.network - c.sections.transfers);
+  c.cashExpenses = r2(c.sections.company + c.sections.expenses
+                 + c.sections.advances + c.sections.salaries);
+  c.netCash = r2(c.cash + c.sections.receipts - c.cashExpenses - c.sections.deposits);
+  c.system = r2(c.netCash + c.opening);
+  c.systemDiff = r2(c.actual - c.system); /* = c.diff دائمًا بعد إصلاح المقبوضات */
   return c;
 }
 
 /* ================= Rendering ================= */
 function saveDraft(msg){
   if (!current.date){ toast("اختر التاريخ أولًا"); return; }
+  if (current.approved && msg !== "__approve"){ toast("اليوم معتمد ومقفل — ألغِ الاعتماد أولًا للتعديل"); return; }
   saved[current.date] = clone(current); persist(); dbUpsertDay(current.date);
-  if (msg !== "") toast(msg || "تم الحفظ ✓");
+  if (msg !== "" && msg !== "__approve") toast(msg || "تم الحفظ ✓");
+  if (msg !== "") warnOldDayEdit();
 }
 function cashierOptions(selected){
   var names = settings.cashiers.slice();
@@ -949,6 +957,7 @@ function update(){
   badge.textContent = c.shortage>0 ? "نقص" : c.surplus>0 ? "زيادة" : "مطابقة ✓";
   /* POS nets */
   POS_IDS.forEach(function(id){
+    if (!$("posNet"+id)) return;
     $("posNet"+id).textContent = fmt(c.pos[id].net);
     var cn = $("cashierNet"+id);
     cn.textContent = fmt(c.pos[id].cashierNet);
@@ -989,6 +998,7 @@ function update(){
     + ledgerRow("إجمالي الشبكات", c.network, "out", "sub")
     + ledgerRow("إجمالي التحويل", c.sections.transfers, "out", "sub")
     + ledgerRow("إجمالي الكاش", c.cash, "", "total")
+    + ledgerRow("مقبوضات نقدية واردة", c.sections.receipts, "in", "sub")
     + ledgerRow("إجمالي المصروفات النقدية", c.cashExpenses, "out", "sub")
     + ledgerRow("إجمالي الإيداع", c.sections.deposits, "out", "sub")
     + ledgerRow("صافي الكاش", c.netCash, "", "total")
@@ -1141,7 +1151,7 @@ function renderReports(){
   var rows = reportDays(month);
   var entries = [], totShort = 0, totSurp = 0, byCashier = {};
   rows.forEach(function(r){
-    POS_IDS.forEach(function(id){
+    r.c.posIds.forEach(function(id){
       var p = r.c.pos[id];
       if (!p.hasActualCash) return;
       totShort += p.shortage; totSurp += p.surplus;
@@ -1257,14 +1267,15 @@ function pendingTotalsOf(day){
     if (r.kind === "cash") t.cash += amt;
     else if (r.kind === "balance") t.balance += amt;
     else { t.pending += amt; if (r.name || amt) t.count++; }
-    t.total += amt;
+    if (r.kind !== "balance") t.total += amt; /* الرصيد الأخير خارج المعلقة أبدًا */
   });
+  t.pending=r2(t.pending); t.cash=r2(t.cash); t.balance=r2(t.balance); t.total=r2(t.total);
   return t;
 }
 function pendingDay(){
   var dt = $("pendingDate").value || current.date;
   if (dt === current.date) return current;
-  if (!saved[dt]) saved[dt] = sanitizeDay(dt, blankDay(dt, previousActual(dt)));
+  if (!saved[dt]) saved[dt] = sanitizeDay(dt, blankDay(dt, previousOpening(dt)));
   if (!saved[dt].pending) saved[dt].pending = [];
   return saved[dt];
 }
@@ -1317,6 +1328,7 @@ function renderPending(){
 }
 function savePending(){
   var day = pendingDay(), dt = day.date;
+  if (day.approved){ toast("هذا اليوم معتمد ومقفل — ألغِ اعتماده أولًا لتعديل المعلقة"); return; }
   day.pending = (day.pending||[]).filter(function(r){ return String(r.name||"").trim() || n(r.amount); })
     .map(function(r){ return {name:String(r.name||"").trim(), amount:numOrBlank(r.amount), kind:r.kind||"pending"}; });
   saved[dt] = clone(day); persist(); dbUpsertDay(dt);
@@ -1381,7 +1393,7 @@ function dailyReportHTML(dt, mode){
   html += '<h2>تفصيل نقاط البيع</h2><table><thead><tr><th>النقطة / الكاشير</th><th>المبيعات</th>'
     + '<th>المرتجع</th><th>الصافي</th><th>الشبكات</th><th>صافي النقدية المفروض</th>'
     + '<th>المستلم فعلًا</th><th>العجز / الزيادة</th></tr></thead><tbody>';
-  POS_IDS.forEach(function(id){
+  c.posIds.forEach(function(id){
     var p = c.pos[id];
     html += '<tr><td>نقطة '+id+(p.cashier?" — "+escapeAttr(p.cashier):"")+'</td>'
       + '<td class="num">'+fmt(p.sales)+'</td><td class="num">'+fmt(p.returns)+'</td>'
@@ -1493,7 +1505,7 @@ function renderTabs(){
       if (dt===current.date) return;
       if (current.date){ saved[current.date]=clone(current); persist(); dbUpsertDay(current.date); } /* keep edits like Excel */
       if (saved[dt]) loadDay(dt);
-      else { current=blankDay(dt, previousActual(dt)); current.pending=previousPending(dt); syncHeaderInputs(); renderPOS(); renderSections(); update(); }
+      else { current=blankDay(dt, previousOpening(dt)); current.pending=previousPending(dt); syncHeaderInputs(); renderPOS(); renderSections(); update(); }
     });
   });
   var act=$("sheetTabs").querySelector(".sheet-tab.active");
@@ -1503,7 +1515,9 @@ function renderTabs(){
 function renderDays(){
   $("savedCount").textContent = Object.keys(saved).length;
   var month = $("monthInput").value || current.date.slice(0,7);
-  var dates = Object.keys(saved).filter(function(dt){ return dt.slice(0,7) === month; }).sort();
+  var _map = {}; Object.keys(saved).forEach(function(dt){ _map[dt]=saved[dt]; });
+  if (current.date) _map[current.date] = current;
+  var dates = Object.keys(_map).filter(function(dt){ return dt.slice(0,7) === month; }).sort();
   var wrap = $("daysWrap");
   if (!dates.length){
     wrap.innerHTML = '<div class="empty">لا توجد أيام محفوظة في هذا الشهر بعد — احفظ اليوم الحالي من زر «حفظ اليوم».</div>';
@@ -1518,7 +1532,7 @@ function renderDays(){
              transfers:0,deposits:0,receipts:0,credit:0,shortage:0,surplus:0,cash:0};
   var lastActual = 0;
   dates.forEach(function(dt){
-    var c = calc(saved[dt]);
+    var c = calc(_map[dt]);
     agg.sales+=c.sales; agg.returns+=c.returns; agg.netSales+=c.netSales; agg.network+=c.network;
     agg.company+=c.sections.company; agg.expenses+=c.sections.expenses;
     agg.salaries+=c.sections.salaries; agg.advances+=c.sections.advances;
@@ -1576,6 +1590,7 @@ function syncHeaderInputs(){
 }
 function loadDay(date){
   if (!saved[date]) return;
+  if (current.date && current.date !== date && !current.approved){ saved[current.date]=clone(current); persist(); dbUpsertDay(current.date); }
   showScreen("day");
   current = clone(saved[date]);
   syncHeaderInputs(); renderPOS(); renderSections(); update();
@@ -1593,6 +1608,17 @@ function previousActual(beforeDate){
   var dates = Object.keys(saved).filter(function(dt){ return dt < beforeDate; }).sort();
   return dates.length ? saved[dates[dates.length-1]].actual : "";
 }
+/* الافتتاحي يرحّل من دفتري اليوم السابق كما في الإكسيل (07/12 افتتاحيه = دفتري 06/12 لا فعليه، والفرق يبقى عجز/زيادة منفصلًا) */
+function previousOpening(beforeDate){
+  var dates = Object.keys(saved).filter(function(dt){ return dt < beforeDate; }).sort();
+  if (!dates.length) return "";
+  var prev = saved[dates[dates.length-1]];
+  return (prev.actual === "" || prev.actual == null) && !n(prev.opening) ? "" : calc(prev).book;
+}
+function warnOldDayEdit(){
+  var later = Object.keys(saved).filter(function(dt){ return dt > current.date; });
+  if (later.length) toast("⚠️ تنبيه: عدّلت يومًا قديمًا — افتتاحي الأيام التالية ("+later.length+") لا يتحدث تلقائيًا، راجعه يدويًا");
+}
 
 $("openingInput").addEventListener("input", function(){ current.opening = this.value; update(); });
 $("actualInput").addEventListener("input", function(){ current.actual = this.value; update(); });
@@ -1600,14 +1626,15 @@ $("dateInput").addEventListener("change", function(){
   var dt = this.value;
   if (!dt) return;
   if (saved[dt]){ loadDay(dt); return; }
-  current = blankDay(dt, previousActual(dt)); current.pending = previousPending(dt);
+  current = blankDay(dt, previousOpening(dt)); current.pending = previousPending(dt);
   syncHeaderInputs(); renderPOS(); renderSections(); update();
-  toast("يوم جديد — الرصيد الافتتاحي من آخر رصيد فعلي");
+  toast("يوم جديد — الرصيد الافتتاحي مرحّل من دفتري اليوم السابق");
 });
 $("saveBtn").addEventListener("click", function(){ saveDraft("تم حفظ اليوم ✓"); update(); });
 $("approveBtn").addEventListener("click", function(){
   current.approved = !current.approved;
-  saveDraft(current.approved ? "تم اعتماد اليوم ✔" : "تم إلغاء الاعتماد — تقدر تعدّل");
+  saveDraft("__approve");
+  toast(current.approved ? "تم اعتماد اليوم ✔" : "تم إلغاء الاعتماد — تقدر تعدّل");
   update();
 });
 $("newDayBtn").addEventListener("click", function(){
@@ -1616,9 +1643,9 @@ $("newDayBtn").addEventListener("click", function(){
   d.setDate(d.getDate() + 1);
   var iso = d.toISOString().slice(0,10);
   if (saved[iso]){ loadDay(iso); return; }
-  var _pend = clone(current.pending || []); current = blankDay(iso, current.actual); current.pending = _pend; /* inherit pending list like Excel */
+  var _pend = clone(current.pending || []); current = blankDay(iso, calc(clone(current)).book); current.pending = _pend; /* افتتاحي = دفتري السابق كالإكسيل */
   syncHeaderInputs(); renderPOS(); renderSections(); update();
-  toast("يوم جديد برصيد افتتاحي = فعلي اليوم السابق");
+  toast("يوم جديد برصيد افتتاحي = دفتري اليوم السابق");
 });
 $("monthInput").addEventListener("change", function(){
   $("reportMonthInput").value = this.value; update();
@@ -1641,7 +1668,7 @@ $("csvBtn").addEventListener("click", function(){
   var c = calc(current), lines = [];
   lines.push(["حركة الخزينة فرع المدينة", current.date].map(csvCell).join(","));
   lines.push(["رصيد اليوم السابق", c.opening].map(csvCell).join(","));
-  POS_IDS.forEach(function(id){
+  c.posIds.forEach(function(id){
     lines.push(["نقطة "+id+" مبيعات", c.pos[id].sales].map(csvCell).join(","));
     lines.push(["نقطة "+id+" مرتجع", c.pos[id].returns].map(csvCell).join(","));
     lines.push(["نقطة "+id+" صافي مبيعات", c.pos[id].net].map(csvCell).join(","));
@@ -2098,6 +2125,7 @@ update();
   if(ub){status.insertBefore(ub,status.children[2]);ub.style.display="flex";ub.style.gap="6px";ub.style.alignItems="center";}
 
   function act(a){
+    if(current.approved&&["save","new","import","cancel"].indexOf(a)>=0){toast("اليوم معتمد ومقفل — ألغِ الاعتماد أولًا");return;}
     if(a==="save")clickId("saveBtn");else if(a==="new")clickId("newDayBtn");
     else if(a==="print")clickId("printBtn");else if(a==="csv")clickId("csvBtn");
     else if(a==="export")clickId("exportBtn");else if(a==="import")clickId("importBtn");
@@ -2175,8 +2203,8 @@ update();
       +kpi("الفرق",fmt(Math.abs(c.diff)),c.shortage>0?"neg":c.surplus>0?"pos":"",c.shortage>0?"عجز":c.surplus>0?"زيادة":"مطابق ✓")
       +kpi("عهدة / نقطة الكاش",fmt(pt.cash),"","معلقة: "+fmt(pt.pending));
     var rows=[],i=0;
-    POS_IDS.forEach(function(id){var p=c.pos[id];i++;
-      rows.push([i,"POS-"+id,"نقطة بيع "+id+(p.cashier?" — "+p.cashier:""),"ر.س",fmt(p.cashierNet),"—",fmt(p.balances),"—",fmt(p.hasActualCash?p.actualCash:p.net),fmt(p.cashierNet),"جرد فعلي",
+    c.posIds.forEach(function(id){var p=c.pos[id];i++;
+      rows.push([i,"POS-"+id,"نقطة بيع "+id+(p.cashier?" — "+p.cashier:""),"ر.س",fmt(p.cashierNet),"—",fmt(p.balances),"—",p.hasActualCash?fmt(p.actualCash):"—",fmt(p.cashierNet),"جرد فعلي",
         p.hasActualCash?(p.shortage>0?("عجز "+fmt(p.shortage)):p.surplus>0?("زيادة "+fmt(p.surplus)):"0.00"):"—",
         "مبيعات "+fmt(p.sales)+" − مرتجع "+fmt(p.returns)]);
     });
